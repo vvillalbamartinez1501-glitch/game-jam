@@ -11,14 +11,15 @@ MAX_ROUNDS = 3
 ROUND_SECONDS = 60       # duracion de la ronda 1
 ROUND_TIME_STEP = 5      # segundos que se restan en cada ronda siguiente
 START_LIVES = 3
+POWERUP_SPAWN_SECONDS = 10
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HISCORE_FILE = os.path.join(BASE_DIR, "hiscore.txt")
 
-# Teclas: izquierda, derecha, salto, bajar, dash, escudo
+# Teclas: izquierda, derecha, salto, bajar, dash, escudo, usar power-up
 PLAYER_CONTROLS = [
-    (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_E),
-    (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_O),
-    (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_RSHIFT),
+    (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_E, pyxel.KEY_F),
+    (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_O, pyxel.KEY_H),
+    (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_RSHIFT, pyxel.KEY_RETURN),
 ]
 PLAYER_COLORS = [11, 12, 14]

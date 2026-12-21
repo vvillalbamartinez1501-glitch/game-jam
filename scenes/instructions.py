@@ -4,9 +4,9 @@ import ui
 from assets import sprites, audio
 
 CONTROLS = [
-    "A/D MOVER  W SALTAR  S BAJAR  Q DASH  E ESCUDO",
-    "J/L MOVER  I SALTAR  K BAJAR  U DASH  O ESCUDO",
-    "FLECHAS MOVER/SALTAR/BAJAR  - DASH  SHIFT D. ESCUDO",
+    "A/D MOVER W SALTAR S BAJAR Q DASH E ESC. F USAR",
+    "J/L MOVER I SALTAR K BAJAR U DASH O ESC. H USAR",
+    "FLECHAS M/S/B - DASH SHIFT ESC. ENTER USAR",
 ]
 
 
@@ -32,11 +32,11 @@ class InstructionsScene:
             sprites.draw_player(8, y - 3, "idle", config.PLAYER_COLORS[i])
             ui.text(24, y, "P" + str(i + 1), config.PLAYER_COLORS[i])
             ui.text(40, y, line, 7)
-        ui.text(8, 92, "POWER-UPS: APARECEN EN LOS PISOS DEL MAPA", 10)
+        ui.text(8, 92, "POWER-UPS: UN SLOT POR JUGADOR", 10)
         legend = [
-            ("energy", "+300 PTS Y RECARGA EL DASH"),
-            ("heart", "+1 VIDA"),
-            ("zap", "ATURDE A TUS RIVALES"),
+            ("energy", "ENERGIA: RECARGA EL DASH"),
+            ("heart", "CORAZON: RECUPERA UNA VIDA"),
+            ("zap", "RAYO: ATURDE A LOS RIVALES"),
         ]
         for i, (kind, desc) in enumerate(legend):
             y = 104 + i * 12
@@ -45,5 +45,5 @@ class InstructionsScene:
             ui.text(24, y + 1, desc, 7)
         sprites.draw_guard(8, 141, 0)
         ui.text(24, 143, "GUARDIA: -1 VIDA Y -100 PTS", 8)
-        ui.text(8, 157, "SE REGENERAN 10 S DESPUES DE RECOGERLOS.", 12)
+        ui.text(8, 157, "EFECTOS INACTIVOS; APARECEN CADA 10 S.", 12)
         ui.text_c(169, "P PAUSA   ENTER / ESC VOLVER", 6)

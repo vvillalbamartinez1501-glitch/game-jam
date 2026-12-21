@@ -5,7 +5,7 @@ from assets import audio, sprites
 from core import hiscore
 from entities.player import HIT, BLOCKED, DASH_COOLDOWN, SHIELD_COOLDOWN
 from entities.enemy import Guard
-from entities.powerup import PowerUp
+from entities.powerup import PowerUp, create_random_powerup
 
 LEVEL_BY_Y = {162: 0, 132: 1, 103: 2, 74: 3, 43: 4}
 COUNTDOWN_FRAMES = 110
@@ -31,6 +31,8 @@ class GameScene:
         self.best = hiscore.load()
         self.particles = []
         self.popups = []
+        self.powerup_notice = None
+        self.powerup_notice_timer = 0
         self.platforms = [
             {"x": 0, "y": 162, "w": 240, "h": 18, "solid": True},
             {"x": 8, "y": 132, "w": 82, "h": 6},
@@ -61,13 +63,9 @@ class GameScene:
             self.guards.append(Guard(70, 32, 48, 192, 0.5))     # vigila la puerta
         if self.round >= 3:
             self.guards.append(Guard(60, 151, 0, 240, 0.55))    # ronda por el patio
-        self.powerups = [
-            PowerUp(35, 119, "energy"),
-            PowerUp(192, 119, "heart"),
-            PowerUp(111, 90, "zap"),
-            PowerUp(35, 61, "heart"),
-            PowerUp(190, 61, "energy"),
-        ]
+        self.powerups = []
+        self.powerup_spawn_timer = 0
+        self.spawn_powerup()
 
     # ------------------------------------------------------------ logica
     def update(self):
@@ -101,6 +99,10 @@ class GameScene:
 
     def update_play(self):
         self.timer -= 1
+        self.powerup_spawn_timer += 1
+        if self.powerup_spawn_timer >= config.POWERUP_SPAWN_SECONDS * config.FPS:
+            self.spawn_powerup()
+            self.powerup_spawn_timer = 0
         elapsed = self.round_frames - self.timer
         self.difficulty = self.base_speed * (1.0 + elapsed / self.round_frames * 0.85)
         if self.timer <= 10 * config.FPS and self.timer > 0 and self.timer % config.FPS == 0:
@@ -114,6 +116,8 @@ class GameScene:
         for player in self.players:
             if not player.active:
                 continue
+            if pyxel.btnp(player.powerup_key):
+                self.use_powerup(player)
             player.update(self.platforms, self.ladders)
             if player.dash_timer and pyxel.frame_count % 2 == 0:
                 self.particles.append([player.x + 4, player.y + 7, -player.facing * 0.6, 0.0, 10, player.color])
@@ -135,7 +139,7 @@ class GameScene:
             if not player.active:
                 audio.play("fall")
                 self.popup(player.x, player.y, "FUERA", 8)
-            for item in self.powerups:
+            for item in tuple(self.powerups):
                 if item.hits(player):
                     self.collect(item, player)
             # La puerta superior es la meta: exige tocarla, no solo saltar alto.
@@ -161,26 +165,34 @@ class GameScene:
                 audio.play("level")
 
     def collect(self, item, player):
-        item.collected = True
-        item.respawn_timer = 10 * config.FPS
-        if item.kind == "energy":
-            player.score += 300
-            player.cooldown_dash = 0
-            audio.play("pickup")
-            self.popup(player.x, player.y - 6, "+300", 10)
-        elif item.kind == "heart":
-            player.lives = min(config.START_LIVES, player.lives + 1)
-            player.score += 100
-            audio.play("heart")
-            self.popup(player.x, player.y - 6, "+1UP", 8)
-        else:
-            player.score += 150
-            audio.play("zap")
-            self.popup(player.x, player.y - 6, "+150", 12)
-            for rival in self.players:
-                if rival is not player and rival.active:
-                    rival.stun_timer = max(rival.stun_timer, 35)
+        if player.powerup is not None or item not in self.powerups:
+            return
+        player.powerup = item
+        self.powerups.remove(item)
+        audio.play("pickup")
         self.burst(item.x + 4, item.y + 4, 10)
+
+    def use_powerup(self, player):
+        powerup = player.powerup
+        if powerup is None:
+            return
+        player.powerup = None
+        powerup.use(player)
+        self.powerup_notice = (
+            "JUGADOR P" + str(player.index) + " USA " + powerup.name,
+            powerup.description,
+            player.color,
+        )
+        self.powerup_notice_timer = 3 * config.FPS
+        audio.play("select")
+
+    def spawn_powerup(self):
+        platforms = [platform for platform in self.platforms
+                     if platform["w"] >= PowerUp.SIZE]
+        platform = platforms[pyxel.rndi(0, len(platforms) - 1)]
+        x = pyxel.rndi(platform["x"], platform["x"] + platform["w"] - PowerUp.SIZE)
+        y = platform["y"] - PowerUp.SIZE
+        self.powerups.append(create_random_powerup(x, y))
 
     def finish(self, winner, reason, bonus=0):
         self.state = "end"
@@ -232,6 +244,8 @@ class GameScene:
             pop[1] -= 0.4
             pop[4] -= 1
         self.popups = [pop for pop in self.popups if pop[4] > 0]
+        if self.powerup_notice_timer:
+            self.powerup_notice_timer -= 1
         if self.shake:
             self.shake -= 1
 
@@ -270,6 +284,8 @@ class GameScene:
             for h in range(config.START_LIVES):
                 sprites.draw_heart(x + 14 + h * 6, 170, h < p.lives)
             pyxel.text(x + 36, 170, str(p.score), 7)
+            if p.powerup is not None:
+                p.powerup.draw_icon(x + 60, 169)
             dash = 1 - p.cooldown_dash / DASH_COOLDOWN
             shield = 1 - p.cooldown_shield / SHIELD_COOLDOWN
             pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
@@ -319,6 +335,11 @@ class GameScene:
             self.draw_countdown()
         elif self.state == "end":
             self.draw_end()
+        if self.powerup_notice_timer and self.powerup_notice:
+            title, description, color = self.powerup_notice
+            ui.panel(14, 15, 212, 25, 10)
+            ui.text_c(19, title, color)
+            ui.text_c(29, description, 7)
         if self.paused:
             ui.panel(60, 70, 120, 40, 10)
             ui.text_c(78, "PAUSA", 10)

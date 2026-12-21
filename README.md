@@ -16,17 +16,17 @@ Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrer
 La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
 Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 
-| Jugador | Mover | Saltar | Bajar | Dash | Escudo |
-|---------|-------|--------|-------|------|--------|
-| P1 | A / D | W | S | Q | E |
-| P2 | J / L | I | K | U | O |
-| P3 | Flechas ← → | ↑ | ↓ | - | Shift der. |
+| Jugador | Mover | Saltar | Bajar | Dash | Escudo | Usar power-up |
+|---------|-------|--------|-------|------|--------|---------------|
+| P1 | A / D | W | S | Q | E | F |
+| P2 | J / L | I | K | U | O | H |
+| P3 | Flechas ← → | ↑ | ↓ | - | Shift der. | ENTER |
 
 - **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
 - **Seleccion de jugadores:** flechas izquierda/derecha eligen 1, 2 o 3; ENTER confirma.
 - **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas. Si todos pierden sus vidas aparece GAME OVER.
 - **Fin:** ENTER / R jugar de nuevo, M menu.
-- **Objetos:** rayo amarillo (+300 y recarga dash), corazon (+1 vida), estrella (aturde rivales). Estan colocados en distintos pisos del escenario; al tocarlos se recogen y reaparecen a los 10 segundos. Consulta CONTROLES para ver sus iconos y efectos.
+- **Power-ups:** cada jugador tiene un solo espacio, visible junto a las vidas y la puntuacion. Recoge uno y usa F/H/ENTER para consumirlo y ver su nombre y descripcion; por ahora no tienen efecto en la partida. Aparece uno al iniciar cada ronda y luego cada 10 segundos, en una plataforma elegida al azar.
 - **Puntos:** +50 por cada piso nuevo, +1000 y bonus de tiempo al escapar, -100 al ser golpeado.
 - El escudo bloquea **un** golpe. Bajar (S/K/↓) atraviesa las plataformas finas. En una escalera, salto sube y bajar baja; izquierda/derecha la suelta.
 
@@ -53,8 +53,8 @@ scenes/            menu, lore, instructions, game, gameover
 tools/export_pyxres.py   exporta los recursos a un .pyxres editable con `pyxel edit`
 ```
 
-## Power-ups: dónde aparecen
-Los tres objetos aparecen flotando en el escenario, no se crean desde un menú externo. Sus posiciones iniciales están declaradas en `scenes/game.py`, dentro de `self.powerups`. Cada objeto se instancia con `PowerUp(x, y, "energy"/"heart"/"zap")`. La lógica de recogida está en `GameScene.collect()` y el dibujo en `entities/powerup.py` + `assets/sprites.py`.
+## Power-ups: tipos y aparición
+Los tipos instanciables (`EnergyPowerUp`, `HeartPowerUp` y `ZapPowerUp`) y sus metadatos están en `entities/powerup.py`, separados de los niveles. `GameScene` elige uno al azar y lo genera al iniciar cada ronda y cada 10 segundos sobre una plataforma. Cada jugador puede llevar solo uno; usarlo lo consume y muestra su descripción. Los efectos están intencionadamente desactivados por ahora.
 
 ## Equipo
 Rellenad aqui los nombres y roles (programacion, arte, sonido, niveles, lore).

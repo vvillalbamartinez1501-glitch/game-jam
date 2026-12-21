@@ -17,7 +17,9 @@ class Player:
         self.spawn_x = float(x)
         self.spawn_y = float(y)
         self.color = config.PLAYER_COLORS[index - 1]
-        self.controls = config.PLAYER_CONTROLS[index - 1]
+        controls = config.PLAYER_CONTROLS[index - 1]
+        self.controls = controls[:6]
+        self.powerup_key = controls[6]
         self.reset(full=True)
 
     def reset(self, full=False):
@@ -38,6 +40,7 @@ class Player:
         self.level = 0
         self.anim = 0
         self.ladder = None
+        self.powerup = None
         if full:
             self.score = 0
             self.lives = config.START_LIVES
