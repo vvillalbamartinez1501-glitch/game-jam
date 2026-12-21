@@ -92,7 +92,7 @@ class InstructionsScene:
         ui.text(offset_x + 8, 131 + offset_y, "RECOGELO TOCANDOLO; USALO CON SU TECLA.", 10)
         sprites.draw_guard(offset_x + 8, 143 + offset_y, 0)
         ui.text(offset_x + 24, 145 + offset_y, "GUARDIA: -1 VIDA Y -100 PTS", 8)
-        ui.text(offset_x + 8, 157 + offset_y, "APARECE UN POWER-UP CADA " + str(config.POWERUP_SPAWN_SECONDS) + " S.  P PAUSA", 12)
+        ui.text(offset_x + 8, 157 + offset_y, "HAY UNO EN CADA PLATAFORMA; APARECE OTRO CADA " + str(config.POWERUP_SPAWN_SECONDS) + " S.  P PAUSA", 12)
 
     def draw_rules(self, offset_x, offset_y):
         y = 18 + offset_y

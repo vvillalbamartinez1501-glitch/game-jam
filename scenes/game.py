@@ -75,7 +75,8 @@ class GameScene:
         self.guards = [enemy(*data) for data in self.level["guards"]]
         self.powerups = []
         self.powerup_spawn_timer = 0
-        self.spawn_powerup()
+        for platform in self.powerup_platforms():
+            self.spawn_powerup(platform)
         self.ice_cubes = []
         self.ice_spawn_timer = 45 if self.is_neon_club else 0
         self.drinks = []
@@ -381,13 +382,14 @@ class GameScene:
         }
         self.shake = max(self.shake, 4)
 
-    def spawn_powerup(self):
-        platforms = [platform for platform in self.platforms
-                     if not platform.get("slope")
-                     and platform["w"] >= PowerUp.SIZE
-                     and (not self.is_neon_club
-                          or self.level["floor_index"].get(platform["y"], 0) <= 2)]
-        platform = platforms[pyxel.rndi(0, len(platforms) - 1)]
+    def powerup_platforms(self):
+        return [platform for platform in self.platforms
+                if not platform.get("slope") and platform["w"] >= PowerUp.SIZE]
+
+    def spawn_powerup(self, platform=None):
+        if platform is None:
+            platforms = self.powerup_platforms()
+            platform = platforms[pyxel.rndi(0, len(platforms) - 1)]
         x = pyxel.rndi(platform["x"], platform["x"] + platform["w"] - PowerUp.SIZE)
         y = platform["y"] - PowerUp.SIZE
         self.powerups.append(create_random_powerup(x, y))
