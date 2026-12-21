@@ -1,13 +1,16 @@
 import pyxel
-
 import config
+import assets
 from scenes.menu import MenuScene
 
 
 class Game:
     def __init__(self):
-        pyxel.init(config.WIDTH, config.HEIGHT, title=config.TITLE, fps=config.FPS)
+        # quit_key=NONE: ESC se usa para volver atras en los menus (por defecto Pyxel cerraria el juego).
+        pyxel.init(config.WIDTH, config.HEIGHT, title=config.TITLE, fps=config.FPS,
+                   quit_key=pyxel.KEY_NONE)
         pyxel.mouse(False)
+        assets.load()
         self.scene = MenuScene(self)
         pyxel.run(self.update, self.draw)
 
@@ -18,10 +21,8 @@ class Game:
         self.scene.update()
 
     def draw(self):
-        pyxel.cls(config.COLORS["navy"])
         self.scene.draw()
 
 
 if __name__ == "__main__":
     Game()
-

@@ -1,145 +1,190 @@
+import math
 import pyxel
-
 import config
+from assets import sprites, audio
+
+NONE, HIT, BLOCKED = 0, 1, 2
+DASH_COOLDOWN = 105
+SHIELD_COOLDOWN = 240
 
 
 class Player:
     WIDTH = 9
     HEIGHT = 13
 
-    def __init__(self, index, x, y, controls, color):
+    def __init__(self, index, x, y):
         self.index = index
-        self.x = float(x)
-        self.y = float(y)
-        self.spawn_x = x
-        self.spawn_y = y
-        self.width = self.WIDTH
-        self.height = self.HEIGHT
-        self.vx = 0.0
-        self.vy = 0.0
-        self.controls = controls
-        self.color = color
-        self.score = 0
-        self.lives = 3
-        self.active = True
+        self.spawn_x = float(x)
+        self.spawn_y = float(y)
+        self.color = config.PLAYER_COLORS[index - 1]
+        self.controls = config.PLAYER_CONTROLS[index - 1]
+        self.reset(full=True)
+
+    def reset(self, full=False):
+        self.x, self.y = self.spawn_x, self.spawn_y
+        self.vx = self.vy = 0.0
         self.on_ground = False
         self.facing = 1
+        self.active = True
         self.invuln = 0
-        self.boost_timer = 0
+        self.dash_timer = 0
         self.shield_timer = 0
         self.stun_timer = 0
-        self.boost_powerup = None
-        self.attack_powerup = None
+        self.cooldown_dash = 0
+        self.cooldown_shield = 0
+        self.drop = 0
+        self.ground_y = None
+        self.ground_solid = True
+        self.level = 0
+        self.anim = 0
+        self.ladder = None
+        if full:
+            self.score = 0
+            self.lives = config.START_LIVES
 
-    def reset(self):
-        self.x = float(self.spawn_x)
-        self.y = float(self.spawn_y)
-        self.vx = 0.0
-        self.vy = 0.0
-        self.on_ground = False
+    def new_round(self):
+        """Vuelve a la celda con las vidas llenas; los puntos se conservan."""
+        self.reset(full=False)
+        self.lives = config.START_LIVES
 
-    def update(self, platforms):
+    def update(self, platforms, ladders=()):
         if not self.active:
             return
-
-        left, right, jump, _, _, _ = self.controls
-        for attribute in ("invuln", "boost_timer", "shield_timer", "stun_timer"):
-            value = getattr(self, attribute)
-            if value > 0:
-                setattr(self, attribute, value - 1)
+        left, right, jump, down, dash, shield = self.controls
+        for name in ("invuln", "dash_timer", "shield_timer", "stun_timer",
+                     "cooldown_dash", "cooldown_shield", "drop"):
+            value = getattr(self, name)
+            if value:
+                setattr(self, name, value - 1)
 
         if self.stun_timer == 0:
-            direction = int(self.is_pressed(right)) - int(self.is_pressed(left))
+            direction = int(pyxel.btn(right)) - int(pyxel.btn(left))
             if direction:
                 self.facing = direction
-            speed = 2.8 if self.boost_timer else 1.55
-            self.vx = direction * speed
-            if self.is_pressed(jump, just_pressed=True) and self.on_ground:
+                self.anim += 1
+            if pyxel.btnp(dash) and self.cooldown_dash == 0:
+                self.dash_timer = 9
+                self.cooldown_dash = DASH_COOLDOWN
+                audio.play("dash")
+            # El dash empuja siempre hacia donde mira, aunque sueltes la tecla.
+            self.vx = self.facing * 3.2 if self.dash_timer else direction * 1.55
+            lad = self.find_ladder(ladders)
+            if self.ladder is None and lad and (pyxel.btn(jump) or pyxel.btn(down)):
+                self.ladder = lad                     # agarra la escalera
+                self.x = lad["x"] + 4.5 - self.WIDTH / 2
+                self.vx = self.vy = 0.0
+                self.drop = 10
+            if self.ladder is not None:
+                self.climb(direction)
+                return
+            if pyxel.btnp(jump) and self.on_ground:
                 self.vy = -4.7
                 self.on_ground = False
+                audio.play("jump")
+            if pyxel.btnp(down) and self.on_ground and not self.ground_solid:
+                self.drop = 10   # atraviesa la plataforma hacia abajo
+            if pyxel.btnp(shield) and self.cooldown_shield == 0:
+                self.shield_timer = 100
+                self.cooldown_shield = SHIELD_COOLDOWN
+                audio.play("shield")
         else:
             self.vx *= 0.85
 
         self.vy = min(self.vy + 0.22, 4.2)
-        old_x = self.x
-        old_y = self.y
+        old_bottom = self.y + self.HEIGHT
         self.x += self.vx
-        self.resolve_horizontal(platforms, old_x)
-        self.on_ground = False
-        self.y += self.vy
-        self.resolve_vertical(platforms)
+        self.x = max(0, min(config.WIDTH - self.WIDTH, self.x))
 
-        self.x = max(0, min(config.WIDTH - self.width, self.x))
+        self.y += self.vy
+        self.on_ground = False
+        if self.vy >= 0:
+            for p in platforms:
+                if self.drop and not p.get("solid"):
+                    continue
+                if (old_bottom <= p["y"] + 1 and self.y + self.HEIGHT >= p["y"]
+                        and self.x + self.WIDTH > p["x"] and self.x < p["x"] + p["w"]):
+                    self.y = p["y"] - self.HEIGHT
+                    self.vy = 0
+                    self.on_ground = True
+                    self.ground_y = p["y"]
+                    self.ground_solid = bool(p.get("solid"))
+                    break
         if self.y > config.HEIGHT + 8:
             self.take_hit(force=True)
 
-    @staticmethod
-    def is_pressed(keys, just_pressed=False):
-        if not isinstance(keys, tuple):
-            keys = (keys,)
-        return any(pyxel.btnp(key) if just_pressed else pyxel.btn(key) for key in keys)
+    def find_ladder(self, ladders):
+        cx = self.x + self.WIDTH / 2
+        feet = self.y + self.HEIGHT
+        for lad in ladders:
+            if lad["x"] <= cx <= lad["x"] + 9 and lad["y0"] - 1 <= feet <= lad["y1"] + 1:
+                return lad
+        return None
 
-    def resolve_horizontal(self, platforms, old_x):
-        for platform in platforms:
-            if self.overlaps(platform):
-                if self.vx > 0:
-                    self.x = old_x
-                    self.x = min(self.x, platform["x"] - self.width)
-                elif self.vx < 0:
-                    self.x = old_x
-                    self.x = max(self.x, platform["x"] + platform["w"])
-                self.vx = 0
-
-    def resolve_vertical(self, platforms):
-        for platform in platforms:
-            if self.overlaps(platform):
-                if self.vy > 0:
-                    self.y = platform["y"] - self.height
-                    self.vy = 0
-                    self.on_ground = True
-                elif self.vy < 0:
-                    self.y = platform["y"] + platform["h"]
-                    self.vy = 0
+    def climb(self, direction):
+        """Sube con la tecla de salto, baja con la de bajar; izquierda/derecha la suelta."""
+        left, right, jump, down, dash, shield = self.controls
+        lad = self.ladder
+        if direction:
+            self.ladder = None
+            self.vx = direction * 1.55
+            self.vy = 0.0
+            self.drop = 0
+            return
+        move = int(pyxel.btn(down)) - int(pyxel.btn(jump))
+        self.vy = 0.0
+        if move:
+            self.anim += 1
+        self.y += move * 1.4
+        feet = self.y + self.HEIGHT
+        if feet <= lad["y0"] or feet >= lad["y1"]:
+            top = feet <= lad["y0"]
+            self.y = (lad["y0"] if top else lad["y1"]) - self.HEIGHT
+            self.on_ground = True
+            self.ground_y = lad["y0"] if top else lad["y1"]
+            self.ground_solid = not top and lad["y1"] == 162
+            self.ladder = None
+            self.drop = 0
+        else:
+            self.on_ground = False
 
     def take_hit(self, force=False):
-        if not force and (self.invuln or self.shield_timer):
-            return False
+        """Devuelve HIT, BLOCKED (el escudo absorbe el golpe) o NONE."""
+        if not force:
+            if self.invuln:
+                return NONE
+            if self.shield_timer:
+                self.shield_timer = 0
+                self.invuln = 25
+                return BLOCKED
         self.lives -= 1
         self.invuln = 75
-        self.reset()
+        self.x, self.y = self.spawn_x, self.spawn_y
+        self.vx = self.vy = 0
+        self.dash_timer = 0
+        self.ladder = None
         if self.lives <= 0:
             self.active = False
-        return True
+        return HIT
 
-    def take_powerup(self, kind):
-        if kind in ("energy", "heart"):
-            self.boost_powerup = kind
-        else:
-            self.attack_powerup = kind
-
-    def overlaps(self, rect):
-        return (
-            self.x < rect["x"] + rect["w"]
-            and self.x + self.width > rect["x"]
-            and self.y < rect["y"] + rect["h"]
-            and self.y + self.height > rect["y"]
-        )
+    def frame_name(self):
+        if self.ladder is not None:
+            return "walk1" if (self.anim // 5) % 2 == 0 else "walk2"
+        if not self.on_ground:
+            return "jump"
+        if abs(self.vx) > 0.1:
+            return "walk1" if (self.anim // 4) % 2 == 0 else "walk2"
+        return "idle"
 
     def draw(self):
         if not self.active:
             return
         if self.invuln and pyxel.frame_count % 6 < 3:
             return
-        x = int(self.x)
-        y = int(self.y)
-        pyxel.rect(x + 2, y, 5, 4, config.COLORS["peach"])
-        pyxel.rect(x + 1, y + 4, 7, 6, self.color)
-        pyxel.rect(x + 2, y + 5, 5, 2, config.COLORS["white"])
-        pyxel.rect(x, y + 5, 2, 4, config.COLORS["peach"])
-        pyxel.rect(x + 8, y + 5, 2, 4, config.COLORS["peach"])
-        pyxel.rect(x + 1, y + 10, 3, 3, config.COLORS["light_gray"])
-        pyxel.rect(x + 6, y + 10, 3, 3, config.COLORS["light_gray"])
-        pyxel.pset(x + 5, y + 2, config.COLORS["black"])
+        x, y = int(self.x), int(self.y)
+        sprites.draw_player(x, y, self.frame_name(), self.color, self.facing < 0, self.index)
         if self.shield_timer:
-            pyxel.circb(x + 4, y + 6, 9, config.COLORS["cyan"])
-
+            pyxel.circb(x + 4, y + 6, 9, 12 if pyxel.frame_count % 4 < 2 else 7)
+        if self.stun_timer:
+            for k in range(3):
+                a = pyxel.frame_count * 0.25 + k * 2.1
+                pyxel.pset(int(x + 4 + math.cos(a) * 5), int(y - 3 + math.sin(a) * 2), 10)

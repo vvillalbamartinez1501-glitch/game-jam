@@ -1,6 +1,13 @@
 import pyxel
-
 import config
+import ui
+from assets import sprites, audio
+
+CONTROLS = [
+    "A/D MOVER  W SALTAR  S BAJAR  Q DASH  E ESCUDO",
+    "J/L MOVER  I SALTAR  K BAJAR  U DASH  O ESCUDO",
+    "FLECHAS MOVER/SALTAR/BAJAR  - DASH  SHIFT D. ESCUDO",
+]
 
 
 class InstructionsScene:
@@ -8,20 +15,35 @@ class InstructionsScene:
         self.game = game
 
     def update(self):
-        if pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_ESCAPE):
+        if (pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_ESCAPE)
+                or pyxel.btnp(pyxel.KEY_SPACE)):
             from scenes.menu import MenuScene
-
+            audio.play("select")
             self.game.change_scene(MenuScene(self.game))
 
     def draw(self):
-        pyxel.text(54, 10, "CONTROLES", config.COLORS["yellow"])
-        pyxel.text(8, 26, config.PLAYER_CONTROL_LABELS[0], config.COLORS["lime"])
-        pyxel.text(8, 38, config.PLAYER_CONTROL_LABELS[1], config.COLORS["cyan"])
-        pyxel.text(8, 50, config.PLAYER_CONTROL_LABELS[2], config.COLORS["pink"])
-        pyxel.text(8, 62, config.PLAYER_CONTROL_LABELS[3], config.COLORS["pink"])
-        pyxel.text(8, 82, "SUBE A LA PLATAFORMA SUPERIOR.", config.COLORS["white"])
-        pyxel.text(8, 92, "EVITA GUARDIAS Y ROBA POWER UPS.", config.COLORS["white"])
-        pyxel.text(8, 102, "EL PRIMERO EN LLEGAR SUMA PUNTOS.", config.COLORS["white"])
-        pyxel.text(8, 112, "LOS ENEMIGOS RESTAN PUNTOS.", config.COLORS["white"])
-        pyxel.text(38, 128, "ENTER / ESC - VOLVER", config.COLORS["yellow"])
-
+        pyxel.cls(1)
+        pyxel.rect(0, 0, config.WIDTH, 12, 0)
+        ui.text_c(3, "CONTROLES E INSTRUCCIONES", 10)
+        ui.text_c(17, "LLEGA A LA PUERTA EXIT ANTES QUE LOS DEMAS.", 7)
+        ui.text_c(26, "3 RONDAS. LAS PUNTUACIONES SE ACUMULAN.", 7)
+        for i, line in enumerate(CONTROLS):
+            y = 41 + i * 16
+            sprites.draw_player(8, y - 3, "idle", config.PLAYER_COLORS[i])
+            ui.text(24, y, "P" + str(i + 1), config.PLAYER_COLORS[i])
+            ui.text(40, y, line, 7)
+        ui.text(8, 92, "POWER-UPS: APARECEN EN LOS PISOS DEL MAPA", 10)
+        legend = [
+            ("energy", "+300 PTS Y RECARGA EL DASH"),
+            ("heart", "+1 VIDA"),
+            ("zap", "ATURDE A TUS RIVALES"),
+        ]
+        for i, (kind, desc) in enumerate(legend):
+            y = 104 + i * 12
+            pyxel.rect(9, y, 9, 9, 0)
+            sprites.draw_item(8, y - 1, kind)
+            ui.text(24, y + 1, desc, 7)
+        sprites.draw_guard(8, 141, 0)
+        ui.text(24, 143, "GUARDIA: -1 VIDA Y -100 PTS", 8)
+        ui.text(8, 157, "SE REGENERAN 10 S DESPUES DE RECOGERLOS.", 12)
+        ui.text_c(169, "P PAUSA   ENTER / ESC VOLVER", 6)
