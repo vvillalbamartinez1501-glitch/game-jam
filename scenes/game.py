@@ -4,10 +4,10 @@ import ui
 from assets import audio, sprites
 from core import hiscore
 from entities.player import HIT, DASH_COOLDOWN
-from entities.enemy import Guard
+from entities.enemy import Guard, Spider
 from entities.powerup import PowerUp, create_random_powerup
 
-LEVEL_BY_Y = {162: 0, 132: 1, 103: 2, 74: 3, 43: 4}
+LEVEL_BY_Y = {222: 0, 180: 1, 158: 2, 140: 2, 119: 3, 100: 3, 82: 4, 60: 4, 48: 5, 42: 5}
 COUNTDOWN_FRAMES = 110
 
 
@@ -33,36 +33,96 @@ class GameScene:
         self.popups = []
         self.powerup_notice = None
         self.powerup_notice_timer = 0
-        self.platforms = [
-            {"x": 0, "y": 162, "w": 240, "h": 18, "solid": True},
-            {"x": 8, "y": 132, "w": 82, "h": 6},
-            {"x": 150, "y": 132, "w": 82, "h": 6},
-            {"x": 55, "y": 103, "w": 130, "h": 6},
-            {"x": 8, "y": 74, "w": 82, "h": 6},
-            {"x": 150, "y": 74, "w": 82, "h": 6},
-            {"x": 48, "y": 43, "w": 144, "h": 6},
-        ]
-        # Escaleras: cada una une dos plataformas (x = borde izquierdo, y0 = arriba, y1 = abajo).
-        self.ladders = [
-            {"x": 72, "y0": 132, "y1": 162}, {"x": 159, "y0": 132, "y1": 162},
-            {"x": 62, "y0": 103, "y1": 132}, {"x": 170, "y0": 103, "y1": 132},
-            {"x": 70, "y0": 74, "y1": 103}, {"x": 160, "y0": 74, "y1": 103},
-            {"x": 60, "y0": 43, "y1": 74}, {"x": 170, "y0": 43, "y1": 74},
-        ]
+        # Cuatro mapas realmente distintos. El mundo ocupa 320x240 px (antes 240x180).
+        # Las rampas son superficies transitables y las escaleras conectan alturas.
+        layouts = {
+            1: ([
+                {"x":0,"y":222,"w":320,"h":18,"solid":True},
+                {"x":12,"y":180,"w":112,"h":7}, {"x":196,"y":180,"w":112,"h":7},
+                {"x":74,"y":140,"w":172,"h":7},
+                {"x":12,"y":100,"w":112,"h":7}, {"x":196,"y":100,"w":112,"h":7},
+                {"x":86,"y":60,"w":148,"h":7}],
+                [(35,180,35,222),(245,180,35,222),(110,140,30,180),(180,140,30,180),(40,100,30,140),(250,100,30,140),(115,60,35,100),(205,60,35,100)]),
+            2: ([
+                {"x":0,"y":222,"w":320,"h":18,"solid":True},
+                {"x":10,"y":184,"w":78,"h":7},{"x":232,"y":184,"w":78,"h":7},
+                {"x":92,"y":158,"w":136,"h":7},{"x":15,"y":119,"w":105,"h":7},
+                {"x":200,"y":119,"w":105,"h":7},{"x":82,"y":82,"w":156,"h":7},
+                {"x":12,"y":48,"w":88,"h":7},{"x":220,"y":48,"w":88,"h":7}],
+                [(42,184,38,222),(245,184,38,222),(105,158,26,184),(35,119,38,158),(245,119,38,158),(105,82,35,119),(45,48,35,82),(245,48,35,82)]),
+            3: ([
+                {"x":0,"y":222,"w":320,"h":18,"solid":True},
+                {"x":18,"y":188,"w":284,"h":7},{"x":20,"y":148,"w":92,"h":7},
+                {"x":208,"y":148,"w":92,"h":7},{"x":104,"y":112,"w":112,"h":7},
+                {"x":12,"y":76,"w":100,"h":7},{"x":208,"y":76,"w":100,"h":7},
+                {"x":104,"y":42,"w":112,"h":7}],
+                [(45,188,38,222),(245,188,38,222),(55,148,35,188),(245,148,35,188),(140,112,35,148),(45,76,35,112),(245,76,35,112),(140,42,35,76)]),
+            4: ([
+                {"x":0,"y":222,"w":320,"h":18,"solid":True},
+                {"x":8,"y":183,"w":92,"h":7},{"x":220,"y":183,"w":92,"h":7},
+                {"x":108,"y":153,"w":104,"h":7},{"x":22,"y":116,"w":112,"h":7},
+                {"x":186,"y":116,"w":112,"h":7},{"x":82,"y":78,"w":156,"h":7},
+                {"x":12,"y":42,"w":92,"h":7},{"x":216,"y":42,"w":92,"h":7}],
+                [(38,183,39,222),(255,183,39,222),(145,153,30,183),(50,116,38,153),(245,116,38,153),(140,78,38,116),(48,42,36,78),(250,42,36,78)])
+        }
+        self.platforms, ladder_data = layouts[min(self.round, 4)]
+        # Rampas diagonales largas que crean rutas alternativas entre niveles.
+        ramps = {
+            1: [(116,180,158,140),(204,140,244,100),(80,100,118,60),(20,222,72,180)],
+            2: [(55,184,100,158),(228,158,270,119),(100,119,140,82),(190,82,235,48)],
+            3: [(60,188,100,148),(245,148,205,112),(110,112,65,76),(210,76,165,42)],
+            4: [(40,183,82,153),(270,183,230,153),(100,116,140,78),(220,116,180,78)]
+        }
+        for x1, y1, x2, y2 in ramps[min(self.round, 4)]:
+            # Normaliza las rampas que suben hacia la izquierda: el ancho
+            # siempre debe ser positivo para la colision y el dibujo.
+            if x2 < x1:
+                x1, y1, x2, y2 = x2, y2, x1, y1
+            width = x2 - x1
+            if width > 0:
+                self.platforms.append({
+                    "x": x1, "y": y1, "w": width, "y2": y2, "slope": True
+                })
+
+        # Los datos actuales de escalera usan (x, y_superior, ancho, y_inferior).
+        # Tambien aceptamos el formato antiguo de tres valores (x, y0, y1).
+        self.ladders = []
+        for ladder in ladder_data:
+            if isinstance(ladder, dict):
+                x = ladder["x"]
+                y0 = ladder["y0"]
+                y1 = ladder["y1"]
+                width = ladder.get("w", 9)
+            elif len(ladder) == 3:
+                x, y0, y1 = ladder
+                width = 9
+            elif len(ladder) == 4:
+                x, y0, width, y1 = ladder
+            else:
+                raise ValueError(
+                    "Escalera invalida: se esperaban 3 o 4 valores, "
+                    f"pero se recibieron {len(ladder)}"
+                )
+            self.ladders.append({
+                "x": x, "y0": y0, "y1": y1, "w": width
+            })
         self.players = match.players
         for p in self.players:
             p.new_round()
-        self.guards = [
-            Guard(28, 121, 8, 88, 0.55),
-            Guard(169, 121, 150, 232, 0.62),
-            Guard(82, 92, 55, 185, 0.48),
-            Guard(20, 63, 8, 90, 0.58),
-            Guard(180, 63, 150, 232, 0.66),
-        ]
-        if self.round >= 2:
-            self.guards.append(Guard(70, 32, 48, 192, 0.5))     # vigila la puerta
-        if self.round >= 3:
-            self.guards.append(Guard(60, 151, 0, 240, 0.55))    # ronda por el patio
+        # Los enemigos cambian de tipo, cantidad y recorrido según el mapa.
+        if self.round >= 4:
+            self.guards = [
+                Spider(22, 158, 8, 100, 0.88), Spider(238, 158, 220, 312, 0.94),
+                Spider(120, 128, 108, 212, 0.82), Spider(35, 91, 22, 134, 0.90),
+                Spider(205, 91, 186, 298, 0.98), Spider(135, 57, 82, 238, 1.02),
+                Spider(144, 206, 0, 320, 0.92), Spider(10, 25, 8, 105, 0.76),
+                Spider(226, 25, 216, 312, 0.86)]
+        else:
+            patrols = {
+                1: [(25,168,12,124),(220,168,196,308),(130,128,74,246),(35,88,12,124),(230,88,196,308)],
+                2: [(20,172,10,88),(255,172,232,310),(120,146,92,228),(35,107,15,120),(230,107,200,305),(120,70,82,238)],
+                3: [(40,176,18,302),(35,136,20,112),(245,136,208,300),(145,100,104,216),(35,64,12,112),(245,64,208,308)]}
+            self.guards = [Guard(*args, 0.58 + i*0.035) for i,args in enumerate(patrols[min(self.round,3)])]
         self.powerups = []
         self.powerup_spawn_timer = 0
         self.spawn_powerup()
@@ -142,7 +202,7 @@ class GameScene:
                 if item.hits(player):
                     self.collect(item, player)
             # La puerta superior es la meta: exige tocarla, no solo saltar alto.
-            if player.y + player.HEIGHT <= 39 and player.x + player.WIDTH > 105 and player.x < 135:
+            if player.y + player.HEIGHT <= 39 and player.x + player.WIDTH > 145 and player.x < 175:
                 bonus = 1000 + (self.timer // config.FPS) * 10
                 player.score += bonus
                 self.match.escapes[player.index - 1] += 1
@@ -253,21 +313,67 @@ class GameScene:
 
     # ------------------------------------------------------------ dibujo
     def draw_background(self):
-        pyxel.cls(1)
-        sprites.draw_bricks(0, 8, config.WIDTH, 162)
-        for x in (12, 220):
-            pyxel.rect(x, 18, 8, 3, 8 if pyxel.frame_count % 20 < 10 else 9)
-        # Puerta de salida
-        pyxel.rect(105, 13, 30, 28, 0)
-        pyxel.rectb(103, 11, 34, 32, 10)
-        pyxel.rect(110, 23, 20, 18, 3)
-        pyxel.text(113, 16, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
+        if self.round >= 4:
+            # Cueva de las arañas: piedra violeta, telarañas gigantes y ojos en la oscuridad.
+            pyxel.cls(0)
+            sprites.draw_bricks(0, 8, config.WIDTH, config.HEIGHT - 18)
+            for x, y in ((8, 20), (270, 18), (18, 188), (278, 145), (140, 80), (185, 32)):
+                for r in range(4):
+                    pyxel.line(x, y + r * 3, x + 34 - r * 5, y + 26, 13)
+                    pyxel.line(x + 34 - r * 5, y, x, y + 26 - r * 3, 5)
+                pyxel.line(x + 17, y, x + 17, y + 28, 13)
+            for x in range(20, 310, 34):
+                pyxel.circ(x, 30 + (x % 5) * 17, 2, 8)
+                pyxel.pset(x + 1, 30 + (x % 5) * 17, 7)
+            pyxel.rect(0, 8, config.WIDTH, 2, 5)
+        elif self.round == 3:
+            # Torre exterior: cielo nocturno, ventanas y silueta de torres.
+            pyxel.cls(1)
+            for x, h in ((0,55),(42,80),(88,48),(220,72),(270,95)):
+                pyxel.rect(x, 12, 34, h, 0)
+                for wy in range(22, 12+h-8, 15):
+                    pyxel.rect(x+8, wy, 5, 7, 5)
+                    pyxel.rect(x+20, wy, 5, 7, 5)
+            for x in range(8, 320, 29):
+                pyxel.pset(x, 24 + (x % 4) * 9, 7)
+            sprites.draw_bricks(0, 105, config.WIDTH, 117)
+        elif self.round == 2:
+            # Bloque de máxima seguridad: hormigón frío, barrotes y luces rojas.
+            pyxel.cls(13)
+            sprites.draw_bricks(0, 8, config.WIDTH, config.HEIGHT - 18)
+            for x in range(24, 320, 42):
+                pyxel.rect(x, 15, 3, 195, 5)
+                pyxel.rect(x + 13, 15, 3, 195, 5)
+            for x in (45, 270):
+                pyxel.rect(x, 26, 13, 5, 8 if pyxel.frame_count % 24 < 12 else 2)
+        else:
+            pyxel.cls(1)
+            sprites.draw_bricks(0, 8, config.WIDTH, config.HEIGHT - 18)
+            for x in range(18, 310, 48):
+                pyxel.rect(x, 24, 18, 25, 5)
+                pyxel.rect(x + 4, 28, 10, 17, 10)
+        # Salida centrada en la parte superior.
+        pyxel.rect(145, 13, 30, 28, 0)
+        pyxel.rectb(143, 11, 34, 32, 10)
+        pyxel.rect(150, 23, 20, 18, 3)
+        pyxel.text(153, 16, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
 
     def draw_platforms(self):
         for p in self.platforms:
-            sprites.draw_platform(p)
+            if p.get("slope"):
+                x1, y1 = p["x"], p["y"]
+                x2, y2 = x1 + p["w"], p["y2"]
+                pyxel.line(x1, y1, x2, y2, 9)
+                pyxel.line(x1, y1 + 2, x2, y2 + 2, 4)
+                for k in range(0, p["w"], 8):
+                    yy = int(y1 + (y2-y1) * (k / p["w"]))
+                    pyxel.line(x1+k, yy+3, x1+k+4, yy+3, 5)
+            else:
+                sprites.draw_platform(p)
         for lad in self.ladders:
-            sprites.draw_ladder(lad["x"], lad["y0"], lad["y1"])
+            # El sprite de escalera mide 9 px; se centra en el area de subida.
+            ladder_x = lad["x"] + (lad.get("w", 9) - 9) / 2
+            sprites.draw_ladder(int(ladder_x), lad["y0"], lad["y1"])
 
     def draw_hud(self):
         pyxel.rect(0, 0, config.WIDTH, 11, 0)
@@ -276,33 +382,34 @@ class GameScene:
         ui.text_c(3, "HI " + str(best).zfill(5), 12)
         secs = max(0, self.timer // config.FPS)
         warn = secs <= 10 and pyxel.frame_count % 20 < 10
-        pyxel.text(194, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
+        pyxel.text(274, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
         count = len(self.players)
-        slot = 232 // count
+        slot = 312 // count
         for i, p in enumerate(self.players):
             x = 4 + i * slot
-            pyxel.rect(x, 169, 72, 10, 0)
-            pyxel.text(x + 2, 170, "P" + str(p.index), p.color)
+            pyxel.rect(x, 229, 98, 10, 0)
+            pyxel.text(x + 2, 230, "P" + str(p.index), p.color)
             for h in range(config.START_LIVES):
-                sprites.draw_heart(x + 12 + h * 6, 170, h < p.lives)
-            pyxel.text(x + 31, 170, str(p.score), 7)
+                sprites.draw_heart(x + 12 + h * 6, 230, h < p.lives)
+            pyxel.text(x + 31, 230, str(p.score), 7)
             for index, category in enumerate(("boost", "troll")):
-                item_x = x + 53 + index * 10
+                item_x = x + 65 + index * 10
                 item = p.powerup_slots[category]
-                pyxel.rectb(item_x, 169, 9, 9, 10 if item else 5)
+                pyxel.rectb(item_x, 229, 9, 9, 10 if item else 5)
                 if item is not None:
-                    item.draw_icon(item_x, 169)
+                    item.draw_icon(item_x, 229)
             dash = 1 - p.cooldown_dash / DASH_COOLDOWN
-            pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
+            pyxel.rect(x + 2, 238, int(30 * dash), 1, 10 if dash >= 1 else 5)
             boost_effect = max(p.boost_speed_timer, p.boost_jump_timer)
             troll_effect = max(p.troll_slow_timer, p.troll_no_jump_timer)
             boost_ratio = boost_effect / (config.BOOST_DURATION_SECONDS * config.FPS)
             troll_ratio = troll_effect / (config.TROLL_DURATION_SECONDS * config.FPS)
             effect_ratio = min(1.0, max(boost_ratio, troll_ratio))
-            pyxel.rect(x + 38, 177, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
+            pyxel.rect(x + 48, 238, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
 
     def draw_countdown(self):
-        ui.big_text_c(46, "RONDA " + str(self.round), 3, (7, 12), shadow=2)
+        title = "NIDO DE ARANAS" if self.round >= 4 else "NIVEL " + str(self.round)
+        ui.big_text_c(46, title, 3, (7, 12), shadow=2)
         if self.count < 90:
             ui.big_text_c(80, str(3 - self.count // 30), 5, (10, 9, 8), shadow=2)
         else:

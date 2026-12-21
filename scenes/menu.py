@@ -5,7 +5,7 @@ from assets import audio, sprites
 from core import hiscore
 from core.match import Match
 
-OPTIONS = ["JUGAR", "HISTORIA", "CONTROLES", "SALIR"]
+OPTIONS = ["JUGAR", "ELEGIR NIVEL", "HISTORIA", "CONTROLES", "SALIR"]
 
 
 class MenuScene:
@@ -45,9 +45,12 @@ class MenuScene:
             from scenes.player_select import PlayerSelectScene
             self.game.change_scene(PlayerSelectScene(self.game))
         elif index == 1:
+            from scenes.level_select import LevelSelectScene
+            self.game.change_scene(LevelSelectScene(self.game))
+        elif index == 2:
             from scenes.lore import LoreScene
             self.game.change_scene(LoreScene(self.game))
-        elif index == 2:
+        elif index == 3:
             from scenes.instructions import InstructionsScene
             self.game.change_scene(InstructionsScene(self.game))
         else:
@@ -64,14 +67,14 @@ class MenuScene:
             x = (pyxel.frame_count // 2 + i * 70) % (config.WIDTH + 40) - 20
             frame = "walk1" if (pyxel.frame_count // 5) % 2 == 0 else "walk2"
             sprites.draw_player(x, 70, frame, color)
-        ui.panel(78, 90, 84, 52, 10)
+        ui.panel(72, 86, 96, 66, 10)
         for i, name in enumerate(OPTIONS):
-            y = 96 + i * 11
+            y = 91 + i * 11
             if i == self.cursor:
-                ui.text(86, y, ">", 8 if ui.blink(20, 12) else 10)
-                ui.text(96, y, name, 10)
+                ui.text(80, y, ">", 8 if ui.blink(20, 12) else 10)
+                ui.text(90, y, name, 10)
             else:
-                ui.text(96, y, name, 7)
+                ui.text(90, y, name, 7)
         ui.text_c(150, "W/S O FLECHAS + ENTER", 6)
         ui.text_c(160, "HI-SCORE " + str(self.hiscore).zfill(5), 10)
         if ui.blink(30, 20):

@@ -7,9 +7,10 @@ from core.match import Match
 
 class PlayerSelectScene:
     """Selecciona cuantos participantes humanos jugaran esta partida."""
-    def __init__(self, game):
+    def __init__(self, game, start_level=1):
         self.game = game
         self.count = 3
+        self.start_level = start_level
 
     def update(self):
         if pyxel.btnp(pyxel.KEY_LEFT) or pyxel.btnp(pyxel.KEY_A):
@@ -22,7 +23,9 @@ class PlayerSelectScene:
             audio.play("select")
             audio.stop_music()
             from scenes.game import GameScene
-            self.game.change_scene(GameScene(self.game, Match(self.count)))
+            match = Match(self.count)
+            match.round = self.start_level
+            self.game.change_scene(GameScene(self.game, match))
         elif pyxel.btnp(pyxel.KEY_ESCAPE):
             from scenes.menu import MenuScene
             self.game.change_scene(MenuScene(self.game))

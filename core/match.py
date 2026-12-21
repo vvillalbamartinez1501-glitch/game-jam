@@ -8,7 +8,7 @@ class Match:
         self.round = 1
         self.max_rounds = config.MAX_ROUNDS
         self.player_count = max(1, min(3, int(player_count)))
-        spawns = [(18, 149), (115, 149), (211, 149)]
+        spawns = [(24, 209), (155, 209), (286, 209)]
         self.players = [Player(i + 1, *spawns[i]) for i in range(self.player_count)]
         self.escapes = [0, 0, 0]
         self.game_over = False   # True si los 3 presos caen en una ronda

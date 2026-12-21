@@ -82,7 +82,7 @@ class Player:
             lad = self.find_ladder(ladders)
             if self.ladder is None and lad and (pyxel.btn(jump) or pyxel.btn(down)):
                 self.ladder = lad                     # agarra la escalera
-                self.x = lad["x"] + 4.5 - self.WIDTH / 2
+                self.x = lad["x"] + lad.get("w", 9) / 2 - self.WIDTH / 2
                 self.vx = self.vy = 0.0
                 self.drop = 10
             if self.ladder is not None:
@@ -108,7 +108,18 @@ class Player:
             for p in platforms:
                 if self.drop and not p.get("solid"):
                     continue
-                if (old_bottom <= p["y"] + 1 and self.y + self.HEIGHT >= p["y"]
+                if p.get("slope"):
+                    cx = self.x + self.WIDTH / 2
+                    if p["x"] <= cx <= p["x"] + p["w"]:
+                        surface = p["y"] + (p["y2"] - p["y"]) * ((cx - p["x"]) / p["w"])
+                        if old_bottom <= surface + 2 and self.y + self.HEIGHT >= surface:
+                            self.y = surface - self.HEIGHT
+                            self.vy = 0
+                            self.on_ground = True
+                            self.ground_y = int(surface)
+                            self.ground_solid = False
+                            break
+                elif (old_bottom <= p["y"] + 1 and self.y + self.HEIGHT >= p["y"]
                         and self.x + self.WIDTH > p["x"] and self.x < p["x"] + p["w"]):
                     self.y = p["y"] - self.HEIGHT
                     self.vy = 0
@@ -123,7 +134,8 @@ class Player:
         cx = self.x + self.WIDTH / 2
         feet = self.y + self.HEIGHT
         for lad in ladders:
-            if lad["x"] <= cx <= lad["x"] + 9 and lad["y0"] - 1 <= feet <= lad["y1"] + 1:
+            if (lad["x"] <= cx <= lad["x"] + lad.get("w", 9)
+                    and lad["y0"] - 1 <= feet <= lad["y1"] + 1):
                 return lad
         return None
 
