@@ -20,14 +20,14 @@ Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 |---------|-------|--------|-------|------|--------|
 | P1 | A / D | W | S | Q | E |
 | P2 | J / L | I | K | U | O |
-| P3 | 4 / 6 | 8 | 5 | 7 | 9 |
+| P3 | Flechas ← → | ↑ | ↓ | - | Shift der. |
 
 - **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles, ESC sale.
 - **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas.
 - **Fin:** ENTER / R jugar de nuevo, M menu.
 - **Objetos:** rayo amarillo (+300 y recarga dash), corazon (+1 vida), estrella (aturde rivales).
 - **Puntos:** +50 por cada piso nuevo, +1000 y bonus de tiempo al escapar, -100 al ser golpeado.
-- El escudo bloquea **un** golpe. Bajar (S/K/5) atraviesa las plataformas finas.
+- El escudo bloquea **un** golpe. Bajar (S/K/↓) atraviesa las plataformas finas. En una escalera, salto sube y bajar baja; izquierda/derecha la suelta.
 
 ## Cumplimiento de las reglas de la jam
 | Requisito | Donde |

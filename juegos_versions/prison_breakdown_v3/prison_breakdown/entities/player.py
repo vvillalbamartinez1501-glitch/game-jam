@@ -37,6 +37,7 @@ class Player:
         self.ground_solid = True
         self.level = 0
         self.anim = 0
+        self.ladder = None
         if full:
             self.score = 0
             self.lives = config.START_LIVES
@@ -46,7 +47,7 @@ class Player:
         self.reset(full=False)
         self.lives = config.START_LIVES
 
-    def update(self, platforms):
+    def update(self, platforms, ladders=()):
         if not self.active:
             return
         left, right, jump, down, dash, shield = self.controls
@@ -67,6 +68,15 @@ class Player:
                 audio.play("dash")
             # El dash empuja siempre hacia donde mira, aunque sueltes la tecla.
             self.vx = self.facing * 3.2 if self.dash_timer else direction * 1.55
+            lad = self.find_ladder(ladders)
+            if self.ladder is None and lad and (pyxel.btn(jump) or pyxel.btn(down)):
+                self.ladder = lad                     # agarra la escalera
+                self.x = lad["x"] + 4.5 - self.WIDTH / 2
+                self.vx = self.vy = 0.0
+                self.drop = 10
+            if self.ladder is not None:
+                self.climb(direction)
+                return
             if pyxel.btnp(jump) and self.on_ground:
                 self.vy = -4.7
                 self.on_ground = False
@@ -102,6 +112,41 @@ class Player:
         if self.y > config.HEIGHT + 8:
             self.take_hit(force=True)
 
+    def find_ladder(self, ladders):
+        cx = self.x + self.WIDTH / 2
+        feet = self.y + self.HEIGHT
+        for lad in ladders:
+            if lad["x"] <= cx <= lad["x"] + 9 and lad["y0"] - 1 <= feet <= lad["y1"] + 1:
+                return lad
+        return None
+
+    def climb(self, direction):
+        """Sube con la tecla de salto, baja con la de bajar; izquierda/derecha la suelta."""
+        left, right, jump, down, dash, shield = self.controls
+        lad = self.ladder
+        if direction:
+            self.ladder = None
+            self.vx = direction * 1.55
+            self.vy = 0.0
+            self.drop = 0
+            return
+        move = int(pyxel.btn(down)) - int(pyxel.btn(jump))
+        self.vy = 0.0
+        if move:
+            self.anim += 1
+        self.y += move * 1.4
+        feet = self.y + self.HEIGHT
+        if feet <= lad["y0"] or feet >= lad["y1"]:
+            top = feet <= lad["y0"]
+            self.y = (lad["y0"] if top else lad["y1"]) - self.HEIGHT
+            self.on_ground = True
+            self.ground_y = lad["y0"] if top else lad["y1"]
+            self.ground_solid = not top and lad["y1"] == 162
+            self.ladder = None
+            self.drop = 0
+        else:
+            self.on_ground = False
+
     def take_hit(self, force=False):
         """Devuelve HIT, BLOCKED (el escudo absorbe el golpe) o NONE."""
         if not force:
@@ -116,11 +161,14 @@ class Player:
         self.x, self.y = self.spawn_x, self.spawn_y
         self.vx = self.vy = 0
         self.dash_timer = 0
+        self.ladder = None
         if self.lives <= 0:
             self.active = False
         return HIT
 
     def frame_name(self):
+        if self.ladder is not None:
+            return "walk1" if (self.anim // 5) % 2 == 0 else "walk2"
         if not self.on_ground:
             return "jump"
         if abs(self.vx) > 0.1:

@@ -6,7 +6,7 @@ from assets import sprites, audio
 CONTROLS = [
     "A/D MOVER  W SALTAR  S BAJAR  Q DASH  E ESCUDO",
     "J/L MOVER  I SALTAR  K BAJAR  U DASH  O ESCUDO",
-    "4/6 MOVER  8 SALTAR  5 BAJAR  7 DASH  9 ESCUDO",
+    "FLECHAS MOVER/SALTAR/BAJAR  - DASH  SHIFT D. ESCUDO",
 ]
 
 
@@ -45,5 +45,5 @@ class InstructionsScene:
             ui.text(24, y + 1, desc, 7)
         sprites.draw_guard(8, 141, 0)
         ui.text(24, 143, "GUARDIA: -1 VIDA Y -100 PTS", 8)
-        ui.text(8, 157, "DASH: IMPULSO RAPIDO. ESCUDO: BLOQUEA 1 GOLPE.", 12)
+        ui.text(8, 157, "ESCALERAS: SALTO/BAJAR TREPA. ESCUDO BLOQUEA 1 GOLPE.", 12)
         ui.text_c(169, "P PAUSA   ENTER / ESC VOLVER", 6)

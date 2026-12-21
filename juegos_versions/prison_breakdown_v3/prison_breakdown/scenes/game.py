@@ -40,6 +40,13 @@ class GameScene:
             {"x": 150, "y": 74, "w": 82, "h": 6},
             {"x": 48, "y": 43, "w": 144, "h": 6},
         ]
+        # Escaleras: cada una une dos plataformas (x = borde izquierdo, y0 = arriba, y1 = abajo).
+        self.ladders = [
+            {"x": 72, "y0": 132, "y1": 162}, {"x": 159, "y0": 132, "y1": 162},
+            {"x": 62, "y0": 103, "y1": 132}, {"x": 170, "y0": 103, "y1": 132},
+            {"x": 70, "y0": 74, "y1": 103}, {"x": 160, "y0": 74, "y1": 103},
+            {"x": 60, "y0": 43, "y1": 74}, {"x": 170, "y0": 43, "y1": 74},
+        ]
         self.players = match.players
         for p in self.players:
             p.new_round()
@@ -107,7 +114,7 @@ class GameScene:
         for player in self.players:
             if not player.active:
                 continue
-            player.update(self.platforms)
+            player.update(self.platforms, self.ladders)
             if player.dash_timer and pyxel.frame_count % 2 == 0:
                 self.particles.append([player.x + 4, player.y + 7, -player.facing * 0.6, 0.0, 10, player.color])
             self.check_level(player)
@@ -242,8 +249,8 @@ class GameScene:
     def draw_platforms(self):
         for p in self.platforms:
             sprites.draw_platform(p)
-        for x, y0, y1 in [(98, 132, 162), (132, 103, 132), (98, 74, 103), (132, 43, 74)]:
-            sprites.draw_ladder(x, y0, y1)
+        for lad in self.ladders:
+            sprites.draw_ladder(lad["x"], lad["y0"], lad["y1"])
 
     def draw_hud(self):
         pyxel.rect(0, 0, config.WIDTH, 11, 0)
