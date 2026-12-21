@@ -10,9 +10,14 @@ class PowerUp:
         self.kind = kind
         self.collected = False
         self.phase = 0
+        self.respawn_timer = 0
 
     def update(self):
         self.phase = (self.phase + 1) % 36
+        if self.collected:
+            self.respawn_timer -= 1
+            if self.respawn_timer <= 0:
+                self.collected = False
 
     def hits(self, player):
         return (not self.collected and player.x < self.x + self.SIZE

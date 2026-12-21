@@ -181,7 +181,7 @@ class Player:
         if self.invuln and pyxel.frame_count % 6 < 3:
             return
         x, y = int(self.x), int(self.y)
-        sprites.draw_player(x, y, self.frame_name(), self.color, self.facing < 0)
+        sprites.draw_player(x, y, self.frame_name(), self.color, self.facing < 0, self.index)
         if self.shield_timer:
             pyxel.circb(x + 4, y + 6, 9, 12 if pyxel.frame_count % 4 < 2 else 7)
         if self.stun_timer:

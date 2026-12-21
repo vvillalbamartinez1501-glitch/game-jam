@@ -162,6 +162,7 @@ class GameScene:
 
     def collect(self, item, player):
         item.collected = True
+        item.respawn_timer = 10 * config.FPS
         if item.kind == "energy":
             player.score += 300
             player.cooldown_dash = 0
@@ -260,8 +261,10 @@ class GameScene:
         secs = max(0, self.timer // config.FPS)
         warn = secs <= 10 and pyxel.frame_count % 20 < 10
         pyxel.text(194, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
+        count = len(self.players)
+        slot = 232 // count
         for i, p in enumerate(self.players):
-            x = 4 + i * 79
+            x = 4 + i * slot
             pyxel.rect(x, 169, 72, 10, 0)
             pyxel.text(x + 2, 170, "P" + str(p.index), p.color)
             for h in range(config.START_LIVES):

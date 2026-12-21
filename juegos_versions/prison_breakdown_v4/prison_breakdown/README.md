@@ -12,7 +12,7 @@ python main.py
 ```
 
 ## Como se juega
-Tres presos se fugan a la vez, pero solo uno cruza la puerta **EXIT** del tejado.
+Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrera competitiva hacia la puerta **EXIT** del tejado.
 La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
 Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 
@@ -22,10 +22,11 @@ Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 | P2 | J / L | I | K | U | O |
 | P3 | Flechas ← → | ↑ | ↓ | - | Shift der. |
 
-- **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles, ESC sale.
-- **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas.
+- **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
+- **Seleccion de jugadores:** flechas izquierda/derecha eligen 1, 2 o 3; ENTER confirma.
+- **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas. Si todos pierden sus vidas aparece GAME OVER.
 - **Fin:** ENTER / R jugar de nuevo, M menu.
-- **Objetos:** rayo amarillo (+300 y recarga dash), corazon (+1 vida), estrella (aturde rivales).
+- **Objetos:** rayo amarillo (+300 y recarga dash), corazon (+1 vida), estrella (aturde rivales). Estan colocados en distintos pisos del escenario; al tocarlos se recogen y reaparecen a los 10 segundos. Consulta CONTROLES para ver sus iconos y efectos.
 - **Puntos:** +50 por cada piso nuevo, +1000 y bonus de tiempo al escapar, -100 al ser golpeado.
 - El escudo bloquea **un** golpe. Bajar (S/K/↓) atraviesa las plataformas finas. En una escalera, salto sube y bajar baja; izquierda/derecha la suelta.
 
@@ -51,6 +52,9 @@ entities/          player.py, enemy.py, powerup.py
 scenes/            menu, lore, instructions, game, gameover
 tools/export_pyxres.py   exporta los recursos a un .pyxres editable con `pyxel edit`
 ```
+
+## Power-ups: dónde aparecen
+Los tres objetos aparecen flotando en el escenario, no se crean desde un menú externo. Sus posiciones iniciales están declaradas en `scenes/game.py`, dentro de `self.powerups`. Cada objeto se instancia con `PowerUp(x, y, "energy"/"heart"/"zap")`. La lógica de recogida está en `GameScene.collect()` y el dibujo en `entities/powerup.py` + `assets/sprites.py`.
 
 ## Equipo
 Rellenad aqui los nombres y roles (programacion, arte, sonido, niveles, lore).

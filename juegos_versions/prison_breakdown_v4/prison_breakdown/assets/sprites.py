@@ -119,11 +119,21 @@ def build():
         img.pset(u0 + x, v0 + 3, 10)
 
 
-def draw_player(x, y, frame, color, flip=False):
+def draw_player(x, y, frame, color, flip=False, player_id=1):
     u, v = PLAYER_UV[frame]
     pyxel.pal(11, color)
     pyxel.blt(x, y, 0, u, v, -PLAYER_W if flip else PLAYER_W, PLAYER_H, 0)
     pyxel.pal()
+    # Accesorios unicos: se reconocen incluso cuando los jugadores se cruzan.
+    if player_id == 1:       # gorra roja
+        pyxel.rect(x + 1, y, 8, 2, 8)
+        pyxel.rect(x + 6, y + 2, 4, 1, 9)
+    elif player_id == 2:     # cinta azul y visor
+        pyxel.rect(x + 1, y + 2, 8, 1, 13)
+        pyxel.rect(x + 2, y + 4, 6, 1, 7)
+    else:                    # pañuelo rosa y mechon
+        pyxel.rect(x, y + 1, 3, 2, 14)
+        pyxel.pset(x + 8, y + 2, 15)
 
 
 def draw_guard(x, y, frame, flip=False):
