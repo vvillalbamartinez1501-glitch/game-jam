@@ -1,0 +1,17 @@
+troll:
+- suelo de miel, dará el efecto de miel a todas las superficies, has de saltar para despegarte y no podrás moverte de un lado a otro mientras que esté activo, baja la capacidad de salto del resto d ejugadores un 20% también
+
+- terremoto, baja un nivel para el resto de jugadores, crea un mini temblor en la pantalla para indicarlo.
+
+- rayo: hace que los rivales se muevan un 30% más lento
+
+- ambizurdo, invierte los controles del resto de jugadores
+
+
+
+boost:
+- manos largas, le robas el boost a otro jugador al azar
+
+- amenazante, los npc enemigos te evitan
+
+- escudo, el siguiente hit te quita el escudo pero no te quita vida

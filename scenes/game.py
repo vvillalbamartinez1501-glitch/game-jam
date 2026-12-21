@@ -3,7 +3,7 @@ import config
 import ui
 from assets import audio, sprites
 from core import hiscore
-from entities.player import HIT, DASH_COOLDOWN
+from entities.player import HIT, SHIELDED, DASH_COOLDOWN
 from entities.enemy import Guard
 from entities.powerup import PowerUp, create_random_powerup
 
@@ -109,7 +109,7 @@ class GameScene:
             audio.play("warning")
 
         for guard in self.guards:
-            guard.update(self.difficulty)
+            guard.update(self.difficulty, self.players)
         for item in self.powerups:
             item.update()
 
@@ -133,6 +133,9 @@ class GameScene:
                         self.shake = 8
                         audio.play("hit")
                         self.popup(player.x, player.y - 4, "-100", 8)
+                    elif result == SHIELDED:
+                        self.burst(player.x + 4, player.y + 6, 10)
+                        self.popup(player.x, player.y - 4, "ESCUDO", 10)
                     if result:
                         break
             if not player.active:
@@ -179,14 +182,77 @@ class GameScene:
         targets = ([player] if category == "boost" else
                    [target for target in self.players
                     if target is not player and target.active])
-        powerup.apply(targets)
+        powerup.apply(targets, self)
         self.powerup_notice = (
-            "JUGADOR P" + str(player.index) + " USA " + powerup.name,
+            "JUGADOR " + str(player.index) + " USA " + powerup.name,
             powerup.description,
             player.color,
         )
         self.powerup_notice_timer = 3 * config.FPS
         audio.play("select")
+
+    def steal_boost(self, player):
+        boost_timers = (
+            "boost_speed_timer",
+            "boost_jump_timer",
+            "boost_threat_timer",
+        )
+        rivals = [
+            rival for rival in self.players
+            if rival is not player and rival.active
+            and (rival.powerup_slots["boost"] is not None
+                 or rival.boost_shield
+                 or any(getattr(rival, timer) for timer in boost_timers))
+        ]
+        if not rivals:
+            return "NINGUN RIVAL TIENE UN BOOST QUE ROBAR"
+        rival = rivals[pyxel.rndi(0, len(rivals) - 1)]
+        item = rival.powerup_slots["boost"]
+        if item is not None:
+            rival.powerup_slots["boost"] = None
+            player.powerup_slots["boost"] = item
+        else:
+            for timer in boost_timers:
+                setattr(player, timer, max(getattr(player, timer), getattr(rival, timer)))
+                setattr(rival, timer, 0)
+            if rival.boost_shield:
+                rival.boost_shield = False
+                player.boost_shield = True
+        return "ROBA EL BOOST DE JUGADOR " + str(rival.index)
+
+    def drop_players_one_level(self, players):
+        for player in players:
+            if not player.active or player.level <= 0:
+                continue
+            target_level = player.level - 1
+            target_y = next(
+                y for y, level in LEVEL_BY_Y.items() if level == target_level
+            )
+            platforms = [
+                platform for platform in self.platforms
+                if platform["y"] == target_y and platform["w"] >= player.WIDTH
+            ]
+            platform = min(
+                platforms,
+                key=lambda item: max(
+                    item["x"] - player.x,
+                    0,
+                    player.x + player.WIDTH - (item["x"] + item["w"]),
+                ),
+            )
+            player.x = max(
+                platform["x"],
+                min(player.x, platform["x"] + platform["w"] - player.WIDTH),
+            )
+            player.y = target_y - player.HEIGHT
+            player.vx = player.vy = 0
+            player.drop = 0
+            player.ladder = None
+            player.on_ground = True
+            player.ground_y = target_y
+            player.ground_solid = bool(platform.get("solid"))
+            player.level = target_level
+        self.shake = max(self.shake, 12)
 
     def spawn_powerup(self):
         platforms = [platform for platform in self.platforms
@@ -266,6 +332,12 @@ class GameScene:
     def draw_platforms(self):
         for p in self.platforms:
             sprites.draw_platform(p)
+        if any(player.troll_honey_timer for player in self.players):
+            for platform in self.platforms:
+                pyxel.line(
+                    platform["x"], platform["y"] - 1,
+                    platform["x"] + platform["w"] - 1, platform["y"] - 1, 10,
+                )
         for lad in self.ladders:
             sprites.draw_ladder(lad["x"], lad["y0"], lad["y1"])
 
@@ -294,8 +366,14 @@ class GameScene:
                     item.draw_icon(item_x, 169)
             dash = 1 - p.cooldown_dash / DASH_COOLDOWN
             pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
-            boost_effect = max(p.boost_speed_timer, p.boost_jump_timer)
-            troll_effect = max(p.troll_slow_timer, p.troll_no_jump_timer)
+            boost_effect = max(
+                p.boost_speed_timer, p.boost_jump_timer, p.boost_threat_timer,
+                config.BOOST_DURATION_SECONDS * config.FPS if p.boost_shield else 0,
+            )
+            troll_effect = max(
+                p.troll_slow_timer, p.troll_honey_timer,
+                p.troll_jump_weak_timer, p.troll_invert_timer,
+            )
             boost_ratio = boost_effect / (config.BOOST_DURATION_SECONDS * config.FPS)
             troll_ratio = troll_effect / (config.TROLL_DURATION_SECONDS * config.FPS)
             effect_ratio = min(1.0, max(boost_ratio, troll_ratio))

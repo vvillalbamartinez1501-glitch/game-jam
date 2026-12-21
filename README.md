@@ -16,17 +16,17 @@ Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrer
 La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
 Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 
-| Jugador | Mover | Saltar | Bajar | Dash | Usar Boost | Usar Troll |
-|---------|-------|--------|-------|------|------------|------------|
-| P1 | A / D | W | S | Q | F | E |
-| P2 | J / L | I | K | U | H | O |
-| P3 | Flechas ← → | ↑ | ↓ | - | ENTER | Shift der. |
+| Jugador | Mover | Saltar | Bajar | Dash / Boost | Usar Troll |
+|---------|-------|--------|-------|--------------|------------|
+| P1 | A / D | W | S | Q | E |
+| P2 | J / L | I | K | U | O |
+| P3 | Flechas ← → | ↑ | ↓ | - | Shift der. |
 
 - **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
 - **Seleccion de jugadores:** flechas izquierda/derecha eligen 1, 2 o 3; ENTER confirma.
 - **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas. Si todos pierden sus vidas aparece GAME OVER.
 - **Fin:** ENTER / R jugar de nuevo, M menu.
-- **Power-ups:** cada jugador tiene dos espacios independientes (Boost y Troll), visibles junto a las vidas y la puntuacion. Boost mejora durante 8 segundos al jugador que lo usa; Troll perjudica durante 6 segundos al resto. Los efectos posibles son aumento de velocidad o salto, y ralentizacion o bloqueo del salto. Aparece uno al iniciar cada ronda y luego cada 10 segundos, en una plataforma aleatoria. Un espacio ocupado no impide recoger el otro tipo.
+- **Power-ups:** cada jugador tiene dos espacios independientes (Boost y Troll), visibles junto a las vidas y la puntuacion. Pulsa Q (P1), U (P2) o - (P3) para usar Boost; esas teclas tambien hacen Dash. Pulsa E (P1), O (P2) o Shift derecho (P3) para usar Troll. Cada poder aplica un efecto aleatorio: Amenazante hace que los guardias eviten al jugador durante 8 segundos; Escudo absorbe el siguiente golpe. Manos largas roba un boost rival guardado o transfiere sus efectos activos; si no hay ninguno, el aviso lo indica. Suelo de miel pega a los rivales a las superficies, reduce su salto un 20% durante 6 segundos y cubre las plataformas; Rayo reduce su velocidad un 30% durante 6 segundos; Ambizurdo invierte izquierda/derecha durante 6 segundos; Terremoto los baja un nivel y sacude la pantalla al instante. Aparece un poder al iniciar cada ronda y luego cada 10 segundos, en una plataforma aleatoria. Un espacio ocupado no impide recoger el otro tipo. Al usarlo se muestra el jugador, el nombre del poder y su efecto.
 - **Puntos:** +50 por cada piso nuevo, +1000 y bonus de tiempo al escapar, -100 al ser golpeado.
 - Bajar (S/K/↓) atraviesa las plataformas finas. En una escalera, salto sube y bajar baja; izquierda/derecha la suelta.
 
@@ -54,7 +54,7 @@ tools/export_pyxres.py   exporta los recursos a un .pyxres editable con `pyxel e
 ```
 
 ## Power-ups: tipos y aparición
-`BoostPowerUp` y `TrollPowerUp` están definidos en `entities/powerup.py`, separados de los niveles. Cada instancia elige un efecto temporal de su categoría. Boost solo afecta a quien lo usa; Troll afecta a los demás jugadores activos. Cada jugador tiene un espacio independiente por categoría. `GameScene` genera un power-up al iniciar cada ronda y cada 10 segundos sobre una plataforma.
+`BoostPowerUp` y `TrollPowerUp` están definidos en `entities/powerup.py`, separados de los niveles. Cada instancia elige un efecto de su categoría. Boost solo afecta a quien lo usa (Manos largas puede transferir un boost rival); Troll afecta a los demás jugadores activos. Cada jugador tiene un espacio independiente por categoría. `GameScene` genera un power-up al iniciar cada ronda y cada 10 segundos sobre una plataforma.
 
 ## Equipo
 Rellenad aqui los nombres y roles (programacion, arte, sonido, niveles, lore).
