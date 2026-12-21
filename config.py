@@ -24,4 +24,11 @@ PLAYER_CONTROLS = [
     (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_H, pyxel.KEY_O),
     (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_RETURN, pyxel.KEY_RSHIFT),
 ]
+# Nombre de cada tecla para la pantalla de controles, en el mismo orden que arriba
+# (mover, saltar, bajar, dash, Boost, Troll). Si cambias una tecla, cambia tambien su nombre.
+PLAYER_KEY_LABELS = [
+    ("A/D", "W", "S", "Q", "F", "E"),
+    ("J/L", "I", "K", "U", "H", "O"),
+    ("IZQ/DER", "ARRIBA", "ABAJO", "-", "ENTER", "RSHIFT"),
+]
 PLAYER_COLORS = [11, 12, 14]

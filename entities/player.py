@@ -10,6 +10,11 @@ DASH_COOLDOWN = 105
 class Player:
     WIDTH = 9
     HEIGHT = 13
+    # Fisica del salto (tools/check_levels.py la usa para validar los niveles).
+    JUMP_SPEED = 4.7
+    BOOST_JUMP_SPEED = 5.8
+    GRAVITY = 0.22
+    MAX_FALL_SPEED = 4.2
 
     def __init__(self, index, x, y):
         self.index = index
@@ -47,8 +52,10 @@ class Player:
             self.score = 0
             self.lives = config.START_LIVES
 
-    def new_round(self):
+    def new_round(self, spawn=None):
         """Vuelve a la celda con las vidas llenas; los puntos se conservan."""
+        if spawn is not None:
+            self.spawn_x, self.spawn_y = float(spawn[0]), float(spawn[1])
         self.reset(full=False)
         self.lives = config.START_LIVES
 
@@ -89,7 +96,7 @@ class Player:
                 self.climb(direction, speed_multiplier)
                 return
             if pyxel.btnp(jump) and self.on_ground and not self.troll_no_jump_timer:
-                self.vy = -5.8 if self.boost_jump_timer else -4.7
+                self.vy = -(self.BOOST_JUMP_SPEED if self.boost_jump_timer else self.JUMP_SPEED)
                 self.on_ground = False
                 audio.play("jump")
             if pyxel.btnp(down) and self.on_ground and not self.ground_solid:
@@ -97,7 +104,7 @@ class Player:
         else:
             self.vx *= 0.85
 
-        self.vy = min(self.vy + 0.22, 4.2)
+        self.vy = min(self.vy + self.GRAVITY, self.MAX_FALL_SPEED)
         old_bottom = self.y + self.HEIGHT
         self.x += self.vx
         self.x = max(0, min(config.WIDTH - self.WIDTH, self.x))
@@ -148,7 +155,7 @@ class Player:
             self.y = (lad["y0"] if top else lad["y1"]) - self.HEIGHT
             self.on_ground = True
             self.ground_y = lad["y0"] if top else lad["y1"]
-            self.ground_solid = not top and lad["y1"] == 162
+            self.ground_solid = not top and lad.get("solid_bottom", False)
             self.ladder = None
             self.drop = 0
         else:

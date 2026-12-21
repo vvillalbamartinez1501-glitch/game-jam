@@ -6,9 +6,10 @@ from core import hiscore
 from entities.player import HIT, DASH_COOLDOWN
 from entities.enemy import Guard
 from entities.powerup import PowerUp, create_random_powerup
+import levels
 
-LEVEL_BY_Y = {162: 0, 132: 1, 103: 2, 74: 3, 43: 4}
 COUNTDOWN_FRAMES = 110
+END_INPUT_DELAY = 45   # 1.5 s antes de aceptar ENTER al acabar la ronda (P3 usa ENTER como Boost)
 
 
 class GameScene:
@@ -33,36 +34,15 @@ class GameScene:
         self.popups = []
         self.powerup_notice = None
         self.powerup_notice_timer = 0
-        self.platforms = [
-            {"x": 0, "y": 162, "w": 240, "h": 18, "solid": True},
-            {"x": 8, "y": 132, "w": 82, "h": 6},
-            {"x": 150, "y": 132, "w": 82, "h": 6},
-            {"x": 55, "y": 103, "w": 130, "h": 6},
-            {"x": 8, "y": 74, "w": 82, "h": 6},
-            {"x": 150, "y": 74, "w": 82, "h": 6},
-            {"x": 48, "y": 43, "w": 144, "h": 6},
-        ]
-        # Escaleras: cada una une dos plataformas (x = borde izquierdo, y0 = arriba, y1 = abajo).
-        self.ladders = [
-            {"x": 72, "y0": 132, "y1": 162}, {"x": 159, "y0": 132, "y1": 162},
-            {"x": 62, "y0": 103, "y1": 132}, {"x": 170, "y0": 103, "y1": 132},
-            {"x": 70, "y0": 74, "y1": 103}, {"x": 160, "y0": 74, "y1": 103},
-            {"x": 60, "y0": 43, "y1": 74}, {"x": 170, "y0": 43, "y1": 74},
-        ]
+        # Los datos del escenario vienen de levels/: aqui solo esta la logica comun.
+        self.level = levels.get_level(self.round)
+        self.platforms = self.level["platforms"]
+        self.ladders = self.level["ladders"]
+        self.exit = self.level["exit"]
         self.players = match.players
         for p in self.players:
-            p.new_round()
-        self.guards = [
-            Guard(28, 121, 8, 88, 0.55),
-            Guard(169, 121, 150, 232, 0.62),
-            Guard(82, 92, 55, 185, 0.48),
-            Guard(20, 63, 8, 90, 0.58),
-            Guard(180, 63, 150, 232, 0.66),
-        ]
-        if self.round >= 2:
-            self.guards.append(Guard(70, 32, 48, 192, 0.5))     # vigila la puerta
-        if self.round >= 3:
-            self.guards.append(Guard(60, 151, 0, 240, 0.55))    # ronda por el patio
+            p.new_round(self.level["spawns"][p.index - 1])
+        self.guards = [Guard(*data) for data in self.level["guards"]]
         self.powerups = []
         self.powerup_spawn_timer = 0
         self.spawn_powerup()
@@ -141,8 +121,7 @@ class GameScene:
             for item in tuple(self.powerups):
                 if item.hits(player):
                     self.collect(item, player)
-            # La puerta superior es la meta: exige tocarla, no solo saltar alto.
-            if player.y + player.HEIGHT <= 39 and player.x + player.WIDTH > 105 and player.x < 135:
+            if self.touches_exit(player):
                 bonus = 1000 + (self.timer // config.FPS) * 10
                 player.score += bonus
                 self.match.escapes[player.index - 1] += 1
@@ -154,9 +133,16 @@ class GameScene:
         elif not any(p.active for p in self.players):
             self.finish(None, "DEAD")
 
+    def touches_exit(self, player):
+        """La puerta superior es la meta: exige tocarla, no solo saltar alto."""
+        ex = self.exit
+        return (player.y + player.HEIGHT <= ex["y"] + ex["h"]
+                and player.x + player.WIDTH > ex["x"] and player.x < ex["x"] + ex["w"])
+
     def check_level(self, player):
-        if player.on_ground and player.ground_y in LEVEL_BY_Y:
-            level = LEVEL_BY_Y[player.ground_y]
+        floors = self.level["floor_index"]
+        if player.on_ground and player.ground_y in floors:
+            level = floors[player.ground_y]
             if level > player.level:
                 player.level = level
                 player.score += 50
@@ -213,7 +199,7 @@ class GameScene:
     def update_end(self):
         self.end_timer += 1
         self.update_fx()
-        if self.end_timer > 25 and (pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE)):
+        if self.end_timer > END_INPUT_DELAY and (pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE)):
             audio.play("select")
             if self.match.game_over or self.round >= self.match.max_rounds:
                 from scenes.gameover import GameOverScene
@@ -258,10 +244,11 @@ class GameScene:
         for x in (12, 220):
             pyxel.rect(x, 18, 8, 3, 8 if pyxel.frame_count % 20 < 10 else 9)
         # Puerta de salida
-        pyxel.rect(105, 13, 30, 28, 0)
-        pyxel.rectb(103, 11, 34, 32, 10)
-        pyxel.rect(110, 23, 20, 18, 3)
-        pyxel.text(113, 16, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
+        x, y, w, h = self.exit["x"], self.exit["y"], self.exit["w"], self.exit["h"]
+        pyxel.rect(x, y, w, h + 2, 0)
+        pyxel.rectb(x - 2, y - 2, w + 4, h + 6, 10)
+        pyxel.rect(x + 5, y + 10, w - 10, h - 8, 3)
+        pyxel.text(x + 8, y + 3, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
 
     def draw_platforms(self):
         for p in self.platforms:
@@ -320,7 +307,7 @@ class GameScene:
             ui.text_c(68, "TODOS CAPTURADOS", 8)
             ui.text_c(79, "GAME OVER", 7)
         last = self.match.game_over or self.round >= self.match.max_rounds
-        if self.end_timer > 25 and ui.blink(30, 20):
+        if self.end_timer > END_INPUT_DELAY and ui.blink(30, 20):
             ui.text_c(96, "ENTER: " + ("RESULTADOS" if last else "SIGUIENTE RONDA"), 12)
 
     def draw(self):

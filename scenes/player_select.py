@@ -36,7 +36,6 @@ class PlayerSelectScene:
             selected = n == self.count
             ui.panel(x, 72, 48, 47, 10 if selected else 5)
             ui.big_text(x + 17, 79, str(n), 3, (10, 9) if selected else (6,))
-            ui.text_c(125 + (n-1)*0, "", 7)
             if selected:
                 ui.text_c(127, "SELECCIONADO", 10)
             for i in range(n):
