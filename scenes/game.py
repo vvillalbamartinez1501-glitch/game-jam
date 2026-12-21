@@ -214,22 +214,24 @@ class GameScene:
             if not player.active or player.level <= 0:
                 continue
             target_level = player.level - 1
-            target_y = next(
-                y for y, level in self.level["floor_index"].items() if level == target_level
-            )
+            floors = self.level["floor_index"]
             platforms = [
                 platform for platform in self.platforms
-                if platform["y"] == target_y and platform["w"] >= player.WIDTH
-                and not platform.get("slope")
+                if not platform.get("slope")
+                and floors.get(platform["y"]) == target_level
+                and platform["w"] >= player.WIDTH
             ]
+            if not platforms:
+                continue
             platform = min(
                 platforms,
                 key=lambda item: max(
                     item["x"] - player.x,
                     0,
                     player.x + player.WIDTH - (item["x"] + item["w"]),
-                ),
+                ) + abs(item["y"] - (player.y + player.HEIGHT)),
             )
+            target_y = platform["y"]
             player.x = max(
                 platform["x"],
                 min(player.x, platform["x"] + platform["w"] - player.WIDTH),
@@ -540,8 +542,11 @@ class GameScene:
             pyxel.rect(x + 48, hud_y + 9, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
 
     def draw_countdown(self):
-        ui.big_text_c(46, "RONDA " + str(self.round), 3, (7, 12), shadow=2)
-        ui.text_c(70, self.level["name"], 10)
+        nest = self.level.get("theme") == "nido"
+        title = self.level["name"] if nest else "NIVEL " + str(self.round)
+        ui.big_text_c(46, title, 3, (7, 12), shadow=2)
+        if not nest:
+            ui.text_c(70, self.level["name"], 10)
         if self.count < 90:
             ui.big_text_c(80, str(3 - self.count // 30), 5, (10, 9, 8), shadow=2)
         else:
