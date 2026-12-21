@@ -8,7 +8,7 @@ class InstructionsScene:
         self.game = game
 
     def update(self):
-        if pyxel.btnp(pyxel.KEY_ENTER) or pyxel.btnp(pyxel.KEY_ESCAPE):
+        if pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_ESCAPE):
             from scenes.menu import MenuScene
 
             self.game.change_scene(MenuScene(self.game))

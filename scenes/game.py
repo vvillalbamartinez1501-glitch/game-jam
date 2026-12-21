@@ -40,7 +40,7 @@ class GameScene:
 
     def update(self):
         if self.level_complete:
-            if pyxel.btnp(pyxel.KEY_ENTER):
+            if pyxel.btnp(pyxel.KEY_RETURN):
                 from scenes.gameover import GameOverScene
 
                 self.game.change_scene(GameOverScene(self.game, self.winner, self.players))
