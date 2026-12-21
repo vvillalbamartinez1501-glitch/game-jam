@@ -36,17 +36,17 @@ class Player:
 
         left, right, up, down, action_a, action_b = self.controls
         speed = 1.6
-        if pyxel.btn(left):
+        if self.is_pressed(left):
             self.vx = -speed
-        elif pyxel.btn(right):
+        elif self.is_pressed(right):
             self.vx = speed
         else:
             self.vx *= 0.65
 
-        if pyxel.btnp(up) and self.on_ground:
+        if self.is_pressed(up, just_pressed=True) and self.on_ground:
             self.vy = -3.2
 
-        if pyxel.btn(down) and self.on_ground:
+        if self.is_pressed(down) and self.on_ground:
             self.vy = 0.5
 
         self.vy = min(self.vy + 0.18, 3.5)
@@ -63,6 +63,12 @@ class Player:
 
         if self.boost_timer > 0:
             self.boost_timer -= 1
+
+    @staticmethod
+    def is_pressed(keys, just_pressed=False):
+        if not isinstance(keys, tuple):
+            keys = (keys,)
+        return any(pyxel.btnp(key) if just_pressed else pyxel.btn(key) for key in keys)
 
     def resolve_horizontal(self, platforms):
         for platform in platforms:

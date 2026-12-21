@@ -6,7 +6,7 @@ aparecerán diferentes power ups utilizables, el objetivo de estos será o mejor
 
 los movimientos serían: [jugador] [movimiento] [teclas powerups] :
 jugador1 wasd q e 
-jugador2 jkl u o
+jugador2 ijkl u o
 jugador3 8456 7 9
 
 

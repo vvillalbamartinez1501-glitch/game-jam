@@ -22,9 +22,9 @@ class GameScene:
             {"x": 42, "y": 24, "w": 118, "h": 6},
         ]
         self.players = [
-            Player(1, 8, 124, (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_E), config.COLORS["lime"]),
-            Player(2, 18, 124, (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_U, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_O), config.COLORS["cyan"]),
-            Player(3, 28, 124, (pyxel.KEY_4, pyxel.KEY_6, pyxel.KEY_8, pyxel.KEY_5, pyxel.KEY_7, pyxel.KEY_9), config.COLORS["pink"]),
+            Player(1, 8, 124, config.PLAYER_CONTROLS[0], config.COLORS["lime"]),
+            Player(2, 18, 124, config.PLAYER_CONTROLS[1], config.COLORS["cyan"]),
+            Player(3, 28, 124, config.PLAYER_CONTROLS[2], config.COLORS["pink"]),
         ]
         self.enemies = [
             Enemy(48, 97, 0, 72, 0.55),

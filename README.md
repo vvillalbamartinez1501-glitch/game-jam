@@ -18,10 +18,10 @@ python main.py
 | Jugador | Movimiento | Poder 1 | Poder 2 |
 |---|---|---|---|
 | P1 | WASD | Q | E |
-| P2 | J/K/L/U* | U | O |
-| P3 | 4/5/6/8 | 7 | 9 |
+| P2 | IJKL | U | O |
+| P3 | Numpad 4/5/6/8 (o flechas) | Numpad 7 (o -) | Numpad 9 (o Shift derecho) |
 
-\*P2 usa J izquierda, L derecha, U arriba y K abajo.
+Para P3, los controles del numpad usan sus teclas dedicadas, no los números de la fila superior.
 
 ## Estructura
 
