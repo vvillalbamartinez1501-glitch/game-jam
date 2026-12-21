@@ -44,7 +44,7 @@ class Player:
             self.vx *= 0.65
 
         if self.is_pressed(up, just_pressed=True) and self.on_ground:
-            self.vy = -3.2
+            self.vy = -4.0
 
         if self.is_pressed(down) and self.on_ground:
             self.vy = 0.5
