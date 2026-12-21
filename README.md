@@ -15,6 +15,7 @@ python main.py
 Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrera competitiva hacia la puerta **EXIT** del tejado.
 La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
 Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
+La partida se muestra a pantalla completa en formato panoramico, con los sprites al mismo tamaño y ocho pisos por nivel.
 
 | Jugador | Mover | Saltar | Bajar | Dash / Boost | Usar Troll |
 |---------|-------|--------|-------|--------------|------------|

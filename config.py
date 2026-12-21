@@ -1,8 +1,8 @@
 import os
 import pyxel
 
-WIDTH = 320
-HEIGHT = 240
+WIDTH = 640
+HEIGHT = 360
 FPS = 30
 TITLE = "PRISON BREAKDOWN"
 

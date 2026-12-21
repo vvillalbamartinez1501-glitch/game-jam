@@ -31,18 +31,19 @@ class PlayerSelectScene:
             self.game.change_scene(MenuScene(self.game))
 
     def draw(self):
-        ui.synth_bg(horizon=102)
-        ui.big_text_c(15, "JUGADORES", 3, (7, 12, 13), shadow=2)
-        ui.text_c(48, "ELIGE CUANTOS VAN A JUGAR", 7)
+        offset_y = (config.HEIGHT - 240) // 2
+        first_x = (config.WIDTH - 172) // 2
+        ui.synth_bg(horizon=102 + offset_y)
+        ui.big_text_c(15 + offset_y, "JUGADORES", 3, (7, 12, 13), shadow=2)
+        ui.text_c(48 + offset_y, "ELIGE CUANTOS VAN A JUGAR", 7)
         for n in range(1, 4):
-            x = 35 + (n - 1) * 62
+            x = first_x + (n - 1) * 62
             selected = n == self.count
-            ui.panel(x, 72, 48, 47, 10 if selected else 5)
-            ui.big_text(x + 17, 79, str(n), 3, (10, 9) if selected else (6,))
-            ui.text_c(125 + (n-1)*0, "", 7)
+            ui.panel(x, 72 + offset_y, 48, 47, 10 if selected else 5)
+            ui.big_text(x + 17, 79 + offset_y, str(n), 3, (10, 9) if selected else (6,))
             if selected:
-                ui.text_c(127, "SELECCIONADO", 10)
+                ui.text_c(127 + offset_y, "SELECCIONADO", 10)
             for i in range(n):
-                sprites.draw_player(x + 8 + i * 11, 99, "idle", config.PLAYER_COLORS[i], player_id=i+1)
-        ui.text_c(145, "FLECHAS IZQ / DER  CAMBIAR", 7)
-        ui.text_c(158, "ENTER CONFIRMAR   ESC VOLVER", 12)
+                sprites.draw_player(x + 8 + i * 11, 99 + offset_y, "idle", config.PLAYER_COLORS[i], player_id=i+1)
+        ui.text_c(145 + offset_y, "FLECHAS IZQ / DER  CAMBIAR", 7)
+        ui.text_c(158 + offset_y, "ENTER CONFIRMAR   ESC VOLVER", 12)
