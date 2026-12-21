@@ -14,6 +14,10 @@ def text(x, y, s, col, shadow=None):
     pyxel.text(x, y, s, col)
 
 
+# Las pantallas de menu se disenaron para 240 px de ancho: OX las centra en la pantalla actual.
+OX = (config.WIDTH - 240) // 2
+
+
 def text_c(y, s, col, shadow=None):
     text((config.WIDTH - len(s) * 4) // 2, y, s, col, shadow)
 

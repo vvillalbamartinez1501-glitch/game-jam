@@ -10,6 +10,11 @@ DASH_COOLDOWN = 105
 class Player:
     WIDTH = 9
     HEIGHT = 13
+    # Fisica del salto (tools/check_levels.py la usa para validar los niveles).
+    JUMP_SPEED = 4.7
+    BOOST_JUMP_SPEED = 5.8
+    GRAVITY = 0.22
+    MAX_FALL_SPEED = 4.2
 
     def __init__(self, index, x, y):
         self.index = index
@@ -53,8 +58,10 @@ class Player:
             self.score = 0
             self.lives = config.START_LIVES
 
-    def new_round(self):
+    def new_round(self, spawn=None):
         """Vuelve a la celda con las vidas llenas; los puntos se conservan."""
+        if spawn is not None:
+            self.spawn_x, self.spawn_y = float(spawn[0]), float(spawn[1])
         self.reset(full=False)
         self.lives = config.START_LIVES
 
@@ -97,14 +104,14 @@ class Player:
             lad = self.find_ladder(ladders)
             if self.ladder is None and lad and (pyxel.btn(jump) or pyxel.btn(down)):
                 self.ladder = lad                     # agarra la escalera
-                self.x = lad["x"] + lad.get("w", 9) / 2 - self.WIDTH / 2
+                self.x = lad["x"] + lad["w"] / 2 - self.WIDTH / 2
                 self.vx = self.vy = 0.0
                 self.drop = 10
             if self.ladder is not None:
                 self.climb(direction, speed_multiplier)
                 return
             if jump_pressed and self.on_ground:
-                jump_velocity = -5.8 if self.boost_jump_timer else -4.7
+                jump_velocity = -(self.BOOST_JUMP_SPEED if self.boost_jump_timer else self.JUMP_SPEED)
                 if self.troll_jump_weak_timer:
                     jump_velocity *= 0.8
                 self.vy = jump_velocity
@@ -115,7 +122,7 @@ class Player:
         else:
             self.vx *= 0.85
 
-        self.vy = min(self.vy + 0.22, 4.2)
+        self.vy = min(self.vy + self.GRAVITY, self.MAX_FALL_SPEED)
         old_top = self.y
         old_bottom = self.y + self.HEIGHT
         self.x += self.vx
@@ -125,6 +132,8 @@ class Player:
         self.on_ground = False
         if self.vy < 0 and not self.boost_ghost_timer:
             for p in platforms:
+                if p.get("slope"):
+                    continue          # las rampas no hacen de techo
                 platform_bottom = p["y"] + p.get("h", 6)
                 if (old_top >= platform_bottom and self.y <= platform_bottom
                         and self.x + self.WIDTH > p["x"] and self.x < p["x"] + p["w"]):
@@ -161,8 +170,7 @@ class Player:
         cx = self.x + self.WIDTH / 2
         feet = self.y + self.HEIGHT
         for lad in ladders:
-            if (lad["x"] <= cx <= lad["x"] + lad.get("w", 9)
-                    and lad["y0"] - 1 <= feet <= lad["y1"] + 1):
+            if lad["x"] <= cx <= lad["x"] + lad["w"] and lad["y0"] - 1 <= feet <= lad["y1"] + 1:
                 return lad
         return None
 
@@ -187,7 +195,7 @@ class Player:
             self.y = (lad["y0"] if top else lad["y1"]) - self.HEIGHT
             self.on_ground = True
             self.ground_y = lad["y0"] if top else lad["y1"]
-            self.ground_solid = not top and lad["y1"] == 162
+            self.ground_solid = not top and lad.get("solid_bottom", False)
             self.ladder = None
             self.drop = 0
         else:

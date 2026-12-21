@@ -10,7 +10,7 @@ class PlayerSelectScene:
     def __init__(self, game, start_level=1):
         self.game = game
         self.count = 3
-        self.start_level = start_level
+        self.start_level = start_level   # ronda por la que empieza (ELEGIR NIVEL)
 
     def update(self):
         if pyxel.btnp(pyxel.KEY_LEFT) or pyxel.btnp(pyxel.KEY_A):

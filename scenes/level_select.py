@@ -1,20 +1,24 @@
 import pyxel
 import config
 import ui
+import levels
 from assets import audio
 
+
 class LevelSelectScene:
+    """Elige por que nivel empieza la partida; los nombres salen de levels/."""
     def __init__(self, game):
         self.game = game
         self.level = 1
-        self.names = ["PATIO DE PRISION", "BLOQUE DE MAXIMA", "TORRE NOCTURNA", "NIDO DE ARANAS"]
+        self.names = [level["name"] for level in levels.LEVELS]
 
     def update(self):
+        total = len(self.names)
         if pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.KEY_S):
-            self.level = self.level % 4 + 1
+            self.level = self.level % total + 1
             audio.play("move")
         elif pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_W):
-            self.level = (self.level - 2) % 4 + 1
+            self.level = (self.level - 2) % total + 1
             audio.play("move")
         elif pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE):
             audio.play("select")

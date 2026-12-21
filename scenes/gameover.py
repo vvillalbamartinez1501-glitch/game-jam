@@ -1,5 +1,4 @@
 import pyxel
-import config
 import ui
 from assets import audio
 from core import hiscore
@@ -12,19 +11,26 @@ class GameOverScene:
         self.match = match
         self.players = match.players
         self.victory = not match.game_over
-        self.ranking = sorted(self.players, key=lambda p: p.score, reverse=True)
+        # Gana quien tenga mas puntos; si empatan, quien haya escapado mas veces.
+        self.ranking = sorted(self.players, key=self.rank_key, reverse=True)
+        self.tie = (len(self.ranking) > 1
+                    and self.rank_key(self.ranking[0]) == self.rank_key(self.ranking[1]))
         best = self.ranking[0].score
         self.new_record = best > hiscore.load()
         if self.new_record:
             hiscore.save(best)
         self.hiscore = max(best, hiscore.load())
 
+    def rank_key(self, player):
+        return (player.score, self.match.escapes[player.index - 1])
+
     def update(self):
         if pyxel.btnp(pyxel.KEY_R) or pyxel.btnp(pyxel.KEY_RETURN):
             from scenes.game import GameScene
             audio.play("select")
             audio.stop_music()
-            self.game.change_scene(GameScene(self.game, Match()))
+            # Partida nueva con el mismo numero de jugadores: todo el estado se reinicia.
+            self.game.change_scene(GameScene(self.game, Match(self.match.player_count)))
         elif pyxel.btnp(pyxel.KEY_M) or pyxel.btnp(pyxel.KEY_ESCAPE):
             from scenes.menu import MenuScene
             self.game.change_scene(MenuScene(self.game))
@@ -39,7 +45,9 @@ class GameOverScene:
             ui.big_text_c(6 + offset_y, "GAME OVER", 4, (8, 8, 2, 2, 2, 2), shadow=1)
         ui.panel(panel_x, 38 + offset_y, 180, 98, 12)
         champion = self.ranking[0]
-        if self.victory:
+        if self.victory and self.tie:
+            ui.text_c(44 + offset_y, "EMPATE A PUNTOS Y A ESCAPES", 10)
+        elif self.victory:
             ui.text_c(44 + offset_y, "PRESO " + str(champion.index) + " CAMPEON DE LA FUGA", champion.color)
         else:
             ui.text_c(44 + offset_y, "LOS GUARDIAS GANAN ESTA NOCHE", 8)
