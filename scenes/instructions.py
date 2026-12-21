@@ -23,6 +23,7 @@ RULES = [
     ("BAJAR SOBRE UNA PLATAFORMA FINA LA ATRAVIESA", 7),
     ("DASH: IMPULSO CORTO. BARRA AMARILLA = LISTO", 7),
     ("BARRA AZUL = EFECTO DE POWER-UP ACTIVO", 7),
+    ("LA TECLA DE DASH TAMBIEN USA EL BOOST", 7),
 ]
 
 
@@ -76,10 +77,10 @@ class InstructionsScene:
             ui.text(24, y, "P" + str(i + 1), color)
             for label, x in zip(labels, COLUMN_X):
                 ui.text(x, y, label, 7)
-        ui.text(8, 92, "BOOST Y TROLL: UN SLOT INDEPENDIENTE", 10)
+        ui.text(8, 92, "UN EFECTO ALEATORIO EN CADA PODER", 10)
         legend = [
-            ("boost", "BOOST: TE MEJORA A TI " + str(config.BOOST_DURATION_SECONDS) + " SEGUNDOS"),
-            ("troll", "TROLL: PERJUDICA A LOS RIVALES " + str(config.TROLL_DURATION_SECONDS) + " SEGUNDOS"),
+            ("boost", "BOOST: 6 EFECTOS; INCLUYE TELEPORT Y CHECKPOINT"),
+            ("troll", "TROLL: 7 EFECTOS; INCLUYE ATAQUES Y TELEPORT"),
         ]
         for i, (kind, desc) in enumerate(legend):
             y = 103 + i * 12

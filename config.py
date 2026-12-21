@@ -18,17 +18,17 @@ TROLL_DURATION_SECONDS = 6
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HISCORE_FILE = os.path.join(BASE_DIR, "hiscore.txt")
 
-# Teclas: izquierda, derecha, salto, bajar, dash, usar Boost, usar Troll
+# Teclas: izquierda, derecha, salto, bajar, dash/Boost, usar Boost, usar Troll
 PLAYER_CONTROLS = [
-    (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_F, pyxel.KEY_E),
-    (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_H, pyxel.KEY_O),
-    (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_RETURN, pyxel.KEY_RSHIFT),
+    (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_Q, pyxel.KEY_E),
+    (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_U, pyxel.KEY_O),
+    (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_MINUS, pyxel.KEY_RSHIFT),
 ]
 # Nombre de cada tecla para la pantalla de controles, en el mismo orden que arriba
 # (mover, saltar, bajar, dash, Boost, Troll). Si cambias una tecla, cambia tambien su nombre.
 PLAYER_KEY_LABELS = [
-    ("A/D", "W", "S", "Q", "F", "E"),
-    ("J/L", "I", "K", "U", "H", "O"),
-    ("IZQ/DER", "ARRIBA", "ABAJO", "-", "ENTER", "RSHIFT"),
+    ("A/D", "W", "S", "Q", "Q", "E"),
+    ("J/L", "I", "K", "U", "U", "O"),
+    ("IZQ/DER", "ARRIBA", "ABAJO", "-", "-", "RSHIFT"),
 ]
 PLAYER_COLORS = [11, 12, 14]
