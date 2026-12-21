@@ -1,3 +1,4 @@
+import pyxel
 from assets import sprites
 
 
@@ -38,3 +39,40 @@ class Guard:
 
     def draw(self):
         sprites.draw_guard(int(self.x), int(self.y), self.phase // 8, self.direction < 0)
+
+
+class Spider(Guard):
+    """Arana del nido: patrulla como un guardia pero con su propio dibujo pixel art."""
+    WIDTH = 26
+    HEIGHT = 21
+
+    def draw(self):
+        x, y = int(self.x), int(self.y)
+        pulse = (pyxel.frame_count // 5) % 2
+        # Ocho patas largas y angulosas, con articulaciones visibles.
+        for side in (-1, 1):
+            for i, row in enumerate((5, 9, 13, 17)):
+                sx = x + (7 if side < 0 else 19)
+                knee_x = x + (-2 - i if side < 0 else 28 + i)
+                foot_x = x + (-7 - i if side < 0 else 33 + i)
+                lift = (pulse * 2 if (i + pyxel.frame_count // 4) % 2 else 0)
+                pyxel.line(sx, y + row, knee_x, y + row - 5 - lift, 1)
+                pyxel.line(knee_x, y + row - 5 - lift, foot_x, y + row + 2, 5)
+                pyxel.pset(knee_x, y + row - 5 - lift, 13)
+        # Abdomen grande, caparazon segmentado y cabeza brillante.
+        pyxel.elli(x + 5, y + 5, 17, 14, 1)
+        pyxel.elli(x + 7, y + 3, 13, 13, 5)
+        pyxel.elli(x + 9, y + 5, 9, 9, 8)
+        pyxel.line(x + 10, y + 8, x + 17, y + 13, 1)
+        pyxel.line(x + 17, y + 13, x + 12, y + 17, 1)
+        # Seis ojos rojos, dos colmillos y reflejos blancos.
+        for ex, ey in ((10, 7), (15, 6), (20, 7), (11, 11), (15, 12), (19, 11)):
+            pyxel.circ(x + ex, y + ey, 2 if ey < 10 else 1, 8)
+            pyxel.pset(x + ex, y + ey, 7)
+        pyxel.line(x + 12, y + 14, x + 10, y + 19, 7)
+        pyxel.line(x + 18, y + 14, x + 20, y + 19, 7)
+        pyxel.line(x + 10, y + 19, x + 12, y + 17, 8)
+        pyxel.line(x + 20, y + 19, x + 18, y + 17, 8)
+
+
+ENEMY_TYPES = {"guard": Guard, "spider": Spider}

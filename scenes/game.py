@@ -4,7 +4,7 @@ import ui
 from assets import audio, sprites
 from core import hiscore
 from entities.player import HIT, SHIELDED, DASH_COOLDOWN
-from entities.enemy import Guard
+from entities.enemy import ENEMY_TYPES
 from entities.powerup import PowerUp, create_random_powerup
 import levels
 
@@ -43,7 +43,8 @@ class GameScene:
         self.players = match.players
         for p in self.players:
             p.new_round(self.level["spawns"][p.index - 1])
-        self.guards = [Guard(*data) for data in self.level["guards"]]
+        enemy = ENEMY_TYPES[self.level["enemy"]]
+        self.guards = [enemy(*data) for data in self.level["guards"]]
         self.powerups = []
         self.powerup_spawn_timer = 0
         self.spawn_powerup()
@@ -219,6 +220,7 @@ class GameScene:
             platforms = [
                 platform for platform in self.platforms
                 if platform["y"] == target_y and platform["w"] >= player.WIDTH
+                and not platform.get("slope")
             ]
             platform = min(
                 platforms,
@@ -334,7 +336,7 @@ class GameScene:
 
     def spawn_powerup(self):
         platforms = [platform for platform in self.platforms
-                     if platform["w"] >= PowerUp.SIZE]
+                     if platform["w"] >= PowerUp.SIZE and not platform.get("slope")]
         platform = platforms[pyxel.rndi(0, len(platforms) - 1)]
         x = pyxel.rndi(platform["x"], platform["x"] + platform["w"] - PowerUp.SIZE)
         y = platform["y"] - PowerUp.SIZE
@@ -401,10 +403,47 @@ class GameScene:
 
     # ------------------------------------------------------------ dibujo
     def draw_background(self):
-        pyxel.cls(1)
-        sprites.draw_bricks(0, 8, config.WIDTH, 162)
-        for x in (12, 220):
-            pyxel.rect(x, 18, 8, 3, 8 if pyxel.frame_count % 20 < 10 else 9)
+        theme = self.level.get("theme")
+        if theme == "nido":
+            # Cueva de las aranas: piedra violeta, telaranas gigantes y ojos en la oscuridad.
+            pyxel.cls(0)
+            sprites.draw_bricks(0, 8, config.WIDTH, config.HEIGHT - 18)
+            for x, y in ((8, 20), (270, 18), (18, 188), (278, 145), (140, 80), (185, 32)):
+                for r in range(4):
+                    pyxel.line(x, y + r * 3, x + 34 - r * 5, y + 26, 13)
+                    pyxel.line(x + 34 - r * 5, y, x, y + 26 - r * 3, 5)
+                pyxel.line(x + 17, y, x + 17, y + 28, 13)
+            for x in range(20, 310, 34):
+                pyxel.circ(x, 30 + (x % 5) * 17, 2, 8)
+                pyxel.pset(x + 1, 30 + (x % 5) * 17, 7)
+            pyxel.rect(0, 8, config.WIDTH, 2, 5)
+        elif theme == "torre":
+            # Torre exterior: cielo nocturno, ventanas y silueta de torres.
+            pyxel.cls(1)
+            for x, h in ((0, 55), (42, 80), (88, 48), (220, 72), (270, 95)):
+                pyxel.rect(x, 12, 34, h, 0)
+                for wy in range(22, 12 + h - 8, 15):
+                    pyxel.rect(x + 8, wy, 5, 7, 5)
+                    pyxel.rect(x + 20, wy, 5, 7, 5)
+            for x in range(8, 320, 29):
+                pyxel.pset(x, 24 + (x % 4) * 9, 7)
+            sprites.draw_bricks(0, 105, config.WIDTH, 117)
+        elif theme == "bloque":
+            # Bloque de maxima seguridad: hormigon frio, barrotes y luces rojas.
+            pyxel.cls(13)
+            sprites.draw_bricks(0, 8, config.WIDTH, config.HEIGHT - 18)
+            for x in range(24, 320, 42):
+                pyxel.rect(x, 15, 3, 195, 5)
+                pyxel.rect(x + 13, 15, 3, 195, 5)
+            for x in (45, 270):
+                pyxel.rect(x, 26, 13, 5, 8 if pyxel.frame_count % 24 < 12 else 2)
+        else:
+            # Patio: ladrillo, ventanas con luz y las dos alarmas de siempre.
+            pyxel.cls(1)
+            sprites.draw_bricks(0, 8, config.WIDTH, config.HEIGHT - 18)
+            for x in range(18, 310, 48):
+                pyxel.rect(x, 24, 18, 25, 5)
+                pyxel.rect(x + 4, 28, 10, 17, 10)
         # Puerta de salida
         x, y, w, h = self.exit["x"], self.exit["y"], self.exit["w"], self.exit["h"]
         pyxel.rect(x, y, w, h + 2, 0)
@@ -414,15 +453,27 @@ class GameScene:
 
     def draw_platforms(self):
         for p in self.platforms:
-            sprites.draw_platform(p)
+            if p.get("slope"):
+                x1, y1 = p["x"], p["y"]
+                x2, y2 = x1 + p["w"], p["y2"]
+                pyxel.line(x1, y1, x2, y2, 9)
+                pyxel.line(x1, y1 + 2, x2, y2 + 2, 4)
+                for k in range(0, p["w"], 8):
+                    yy = int(y1 + (y2 - y1) * (k / p["w"]))
+                    pyxel.line(x1 + k, yy + 3, x1 + k + 4, yy + 3, 5)
+            else:
+                sprites.draw_platform(p)
         if any(player.troll_honey_timer for player in self.players):
             for platform in self.platforms:
+                end_y = platform.get("y2", platform["y"])
                 pyxel.line(
                     platform["x"], platform["y"] - 1,
-                    platform["x"] + platform["w"] - 1, platform["y"] - 1, 10,
+                    platform["x"] + platform["w"] - 1, end_y - 1, 10,
                 )
         for lad in self.ladders:
-            sprites.draw_ladder(lad["x"], lad["y0"], lad["y1"])
+            # El sprite de escalera mide 9 px; se centra en la zona de subida.
+            ladder_x = lad["x"] + (lad["w"] - 9) // 2
+            sprites.draw_ladder(ladder_x, lad["y0"], lad["y1"])
 
     def draw_checkpoints(self):
         for player in self.players:
@@ -455,24 +506,25 @@ class GameScene:
         ui.text_c(3, "HI " + str(best).zfill(5), 12)
         secs = max(0, self.timer // config.FPS)
         warn = secs <= 10 and pyxel.frame_count % 20 < 10
-        pyxel.text(194, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
+        pyxel.text(config.WIDTH - 46, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
         count = len(self.players)
-        slot = 232 // count
+        slot = (config.WIDTH - 8) // count
+        hud_y = config.HEIGHT - 11          # franja inferior de 11 px
         for i, p in enumerate(self.players):
             x = 4 + i * slot
-            pyxel.rect(x, 169, 72, 10, 0)
-            pyxel.text(x + 2, 170, "P" + str(p.index), p.color)
+            pyxel.rect(x, hud_y, 98, 10, 0)
+            pyxel.text(x + 2, hud_y + 1, "P" + str(p.index), p.color)
             for h in range(config.START_LIVES):
-                sprites.draw_heart(x + 12 + h * 6, 170, h < p.lives)
-            pyxel.text(x + 31, 170, str(p.score), 7)
+                sprites.draw_heart(x + 12 + h * 6, hud_y + 1, h < p.lives)
+            pyxel.text(x + 31, hud_y + 1, str(p.score), 7)
             for index, category in enumerate(("boost", "troll")):
-                item_x = x + 53 + index * 10
+                item_x = x + 65 + index * 10
                 item = p.powerup_slots[category]
-                pyxel.rectb(item_x, 169, 9, 9, 10 if item else 5)
+                pyxel.rectb(item_x, hud_y, 9, 9, 10 if item else 5)
                 if item is not None:
-                    item.draw_icon(item_x, 169)
+                    item.draw_icon(item_x, hud_y)
             dash = 1 - p.cooldown_dash / DASH_COOLDOWN
-            pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
+            pyxel.rect(x + 2, hud_y + 9, int(30 * dash), 1, 10 if dash >= 1 else 5)
             boost_effect = max(
                 p.boost_speed_timer, p.boost_jump_timer, p.boost_threat_timer,
                 p.boost_ghost_timer,
@@ -485,17 +537,18 @@ class GameScene:
             boost_ratio = boost_effect / (config.BOOST_DURATION_SECONDS * config.FPS)
             troll_ratio = troll_effect / (config.TROLL_DURATION_SECONDS * config.FPS)
             effect_ratio = min(1.0, max(boost_ratio, troll_ratio))
-            pyxel.rect(x + 38, 177, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
+            pyxel.rect(x + 48, hud_y + 9, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
 
     def draw_countdown(self):
         ui.big_text_c(46, "RONDA " + str(self.round), 3, (7, 12), shadow=2)
+        ui.text_c(70, self.level["name"], 10)
         if self.count < 90:
             ui.big_text_c(80, str(3 - self.count // 30), 5, (10, 9, 8), shadow=2)
         else:
             ui.big_text_c(80, "GO!", 5, (11, 3), shadow=1)
 
     def draw_end(self):
-        ui.panel(40, 62, 160, 50, 10)
+        ui.panel((config.WIDTH - 160) // 2, 62, 160, 50, 10)
         if self.reason == "ESCAPE":
             ui.text_c(68, "PRESO " + str(self.winner.index) + " ESCAPA!", self.winner.color)
             ui.text_c(79, "BONUS +" + str(self.bonus), 10)
@@ -535,10 +588,10 @@ class GameScene:
             self.draw_end()
         if self.powerup_notice_timer and self.powerup_notice:
             title, description, color = self.powerup_notice
-            ui.panel(14, 15, 212, 25, 10)
+            ui.panel((config.WIDTH - 212) // 2, 15, 212, 25, 10)
             ui.text_c(19, title, color)
             ui.text_c(29, description, 7)
         if self.paused:
-            ui.panel(60, 70, 120, 40, 10)
+            ui.panel((config.WIDTH - 120) // 2, 70, 120, 40, 10)
             ui.text_c(78, "PAUSA", 10)
             ui.text_c(90, "P SEGUIR   ESC MENU", 7)

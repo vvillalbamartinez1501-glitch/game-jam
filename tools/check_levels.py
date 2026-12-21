@@ -35,14 +35,21 @@ def horizontal_gap(a, b):
 
 def check_level(level, heights, allowed):
     problems = []
-    platforms = level["platforms"]
-    ladder_tops = {(lad["y0"], lad["x"]) for lad in level["ladders"]}
+    # Las rampas no son destino: son caminos que llegan a una plataforma.
+    platforms = [p for p in level["platforms"] if not p.get("slope")]
+    ramp_ends = []
+    for r in level["platforms"]:
+        if r.get("slope"):
+            ramp_ends += [(r["x"], r["y"]), (r["x"] + r["w"], r["y2"])]
+    ladder_tops = {(lad["y0"], lad["x"] + lad.get("w", 9) / 2) for lad in level["ladders"]}
     bottom = max(p["y"] for p in platforms)
     for target in platforms:
         if target["y"] == bottom:
             continue
         by_ladder = any(y0 == target["y"] and target["x"] <= x <= target["x"] + target["w"]
                         for y0, x in ladder_tops)
+        by_ramp = any(y == target["y"] and target["x"] - 4 <= x <= target["x"] + target["w"] + 4
+                      for x, y in ramp_ends)
         by_jump = False
         for start in platforms:
             dy = start["y"] - target["y"]
@@ -54,7 +61,8 @@ def check_level(level, heights, allowed):
                 by_jump = True
                 break
         if not by_jump:
-            how = "solo por escalera" if by_ladder else "INALCANZABLE"
+            how = ("solo por escalera" if by_ladder else
+                   "solo por rampa" if by_ramp else "INALCANZABLE")
             problems.append("  plataforma x=%d y=%d w=%d: %s" % (target["x"], target["y"], target["w"], how))
     top = min(p["y"] for p in platforms)
     exit_bottom = level["exit"]["y"] + level["exit"]["h"]
@@ -77,7 +85,7 @@ def main():
             continue
         seen.add(level["name"])
         problems = check_level(level, heights, allowed)
-        unreachable = [p for p in problems if "solo por escalera" not in p]
+        unreachable = [p for p in problems if "INALCANZABLE" in p or "EXIT" in p]
         print("\nNivel %s: %s" % (level["name"], "OK" if not problems else ""))
         for line in problems:
             print(line)

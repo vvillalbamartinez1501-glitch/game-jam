@@ -13,8 +13,8 @@ python main.py
 
 ## Como se juega
 Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrera competitiva hacia la puerta **EXIT** del tejado.
-La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
-Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
+La partida son **4 rondas**, cada una en un nivel distinto (pantalla de 320x240): Patio de prision, Bloque de maxima, Torre nocturna y Nido de aranas. Los puntos se acumulan y gana quien mas tenga al final.
+Cada ronda es mas dura: enemigos mas rapidos y menos tiempo. En el Nido de aranas patrullan aranas en vez de guardias. Las rampas se recorren andando y unen pisos.
 
 | Jugador | Mover | Saltar | Bajar | Dash / Boost | Usar Troll |
 |---------|-------|--------|-------|--------------|------------|
@@ -22,7 +22,7 @@ Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 | P2 | J / L | I | K | U | O |
 | P3 | Flechas ← → | ↑ | ↓ | - | Shift der. |
 
-- **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
+- **Menu:** W/S o flechas + ENTER. ELEGIR NIVEL permite empezar la partida en cualquiera de los 4 niveles. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
 - **Seleccion de jugadores:** flechas izquierda/derecha eligen 1, 2 o 3; ENTER confirma.
 - **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas. Si todos pierden sus vidas aparece GAME OVER.
 - **Fin:** ENTER / R jugar de nuevo (con el mismo numero de jugadores), M menu. Si hay empate a puntos gana quien haya escapado mas veces.
@@ -49,14 +49,14 @@ ui.py              texto grande, paneles, fondo synthwave
 assets/            sprites.py, audio.py (recursos propios)
 core/              match.py (estado de partida), hiscore.py
 entities/          player.py, enemy.py, powerup.py
-levels/            datos de cada nivel (carcel.py) y registro de niveles
+levels/            datos de cada nivel (patio, bloque, torre, nido) y registro de niveles
 scenes/            menu, lore, instructions, game, gameover
 tools/export_pyxres.py   exporta los recursos a un .pyxres editable con `pyxel edit`
 tools/check_levels.py    comprueba que todas las plataformas se alcanzan con el salto real
 ```
 
 ## Anadir un nivel
-1. Copia `levels/carcel.py` con otro nombre y cambia plataformas, escaleras, salida, guardias y puntos de aparicion.
+1. Copia `levels/patio.py` con otro nombre y cambia plataformas, rampas, escaleras, salida, enemigos (`"guard"` o `"spider"`), fondo (`theme`) y puntos de aparicion.
 2. Anadelo a la lista `LEVELS` de `levels/__init__.py` (ronda 1 = primer nivel, ronda 2 = segundo...).
 3. Ejecuta `python tools/check_levels.py`: comprueba la regla de saltos de `instrucciones_desarrollo.md` (seccion 5) con la fisica real del jugador.
 
