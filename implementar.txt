@@ -1,0 +1,27 @@
+troll:
+- suelo de miel, dará el efecto de miel a todas las superficies, has de saltar para despegarte y no podrás moverte de un lado a otro mientras que esté activo, baja la capacidad de salto del resto d ejugadores un 20% también
+
+- terremoto, baja un nivel para el resto de jugadores, crea un mini temblor en la pantalla para indicarlo.
+
+- rayo: hace que los rivales se muevan un 30% más lento
+
+- ambizurdo, invierte los controles del resto de jugadores
+
++ ataque horizontal, genera un ataque de fuego en todo lo horizontal al personajey mata a los rivales que se encuentren en la zona afectada
+
++ ataque vertical,genera un ataque de hielo en todo lo horizontal al personajey mata a los rivales que se encuentren en la zona afectada
+
++ juntos para siempre, teletransporta al jugador que más cerca esté de la meta a la posición del jugador que más lejos esté de la misma, sin contarte a ti
+
+boost:
+- manos largas, le robas el boost a otro jugador al azar
+
+- amenazante, los npc enemigos te evitan
+
+- escudo, el siguiente hit te quita el escudo pero no te quita vida
+
++ fantasmón, puede atravesar las plataformas desde la parte de abajo
+
++ teletransporte, te teletransportas hasta la posición del jugador que más cerca esté de la sailda, si eres tú el jugador más cercano a la salida, no hace nada
+
++ spawnpoint, genera un banderín y chea un checkpoint, si mueres, la proxima vez reaparecerás alli en vez de desde la salida, y luego el checkpoint desaparecerá

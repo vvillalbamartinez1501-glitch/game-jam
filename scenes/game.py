@@ -3,12 +3,17 @@ import config
 import ui
 from assets import audio, sprites
 from core import hiscore
-from entities.player import HIT, DASH_COOLDOWN
-from entities.enemy import Guard
+from entities.player import HIT, SHIELDED, DASH_COOLDOWN
+from entities.enemy import Guard, Spider
 from entities.ice_cube import IceCube
 from entities.powerup import PowerUp, create_random_powerup
 
-LEVEL_BY_Y = {162: 0, 132: 1, 103: 2, 74: 3, 43: 4}
+FLOOR_SPACING = 38
+FLOOR_BOTTOM = config.HEIGHT - 34
+LEVEL_BY_Y = {
+    FLOOR_BOTTOM - level * FLOOR_SPACING: level
+    for level in range(8)
+}
 COUNTDOWN_FRAMES = 110
 
 
@@ -33,66 +38,58 @@ class GameScene:
         self.best = hiscore.load()
         self.particles = []
         self.popups = []
+        self.attack_effect = None
         self.powerup_notice = None
         self.powerup_notice_timer = 0
+        # Ocho pisos completos aprovechan la pantalla panoramica sin ampliar sprites.
+        self.platforms = [{
+            "x": 0, "y": FLOOR_BOTTOM, "w": config.WIDTH, "h": 18,
+            "solid": True,
+        }]
+        self.ladders = []
+        floor_platforms = {0: self.platforms[0]}
+        floor_widths = {
+            1: (500, 530, 470, 520),
+            2: (450, 480, 520, 460),
+            3: (540, 500, 460, 520),
+            4: (480, 540, 500, 460),
+        }
+        widths = floor_widths[min(self.round, 4)]
+        for level in range(1, len(LEVEL_BY_Y)):
+            y = FLOOR_BOTTOM - level * FLOOR_SPACING
+            width = widths[(level - 1) % len(widths)]
+            shift = ((level + self.round) % 3 - 1) * 28 + (self.round - 2) * 9
+            x = max(
+                0,
+                min(config.WIDTH - width, (config.WIDTH - width) // 2 + shift),
+            )
+            platform = {"x": x, "y": y, "w": width, "h": 7}
+            self.platforms.append(platform)
+            floor_platforms[level] = platform
+            lower_y = y + FLOOR_SPACING
+            self.ladders.append({
+                "x": config.WIDTH // 2 - 4,
+                "y0": y,
+                "y1": lower_y,
+                "w": 9,
+            })
         self.players = match.players
-        prison_platforms = [
-            {"x": 0, "y": 162, "w": 240, "h": 18, "solid": True},
-            {"x": 8, "y": 132, "w": 82, "h": 6},
-            {"x": 150, "y": 132, "w": 82, "h": 6},
-            {"x": 55, "y": 103, "w": 130, "h": 6},
-            {"x": 8, "y": 74, "w": 82, "h": 6},
-            {"x": 150, "y": 74, "w": 82, "h": 6},
-            {"x": 48, "y": 43, "w": 144, "h": 6},
-        ]
-        # Escaleras: cada una une dos plataformas (x = borde izquierdo, y0 = arriba, y1 = abajo).
-        prison_ladders = [
-            {"x": 72, "y0": 132, "y1": 162}, {"x": 159, "y0": 132, "y1": 162},
-            {"x": 62, "y0": 103, "y1": 132}, {"x": 170, "y0": 103, "y1": 132},
-            {"x": 70, "y0": 74, "y1": 103}, {"x": 160, "y0": 74, "y1": 103},
-            {"x": 60, "y0": 43, "y1": 74}, {"x": 170, "y0": 43, "y1": 74},
-        ]
-        if self.is_disco:
-            self.platforms = [
-                {"x": 20, "y": 43, "w": 80, "h": 6},
-                {"x": 150, "y": 43, "w": 70, "h": 6},
-                {"x": 40, "y": 74, "w": 90, "h": 6},
-                {"x": 170, "y": 74, "w": 60, "h": 6},
-                {"x": 80, "y": 103, "w": 80, "h": 6},
-                {"x": 8, "y": 132, "w": 92, "h": 6},
-                {"x": 140, "y": 132, "w": 92, "h": 6},
-                {"x": 72, "y": 162, "w": 96, "h": 18, "solid": True},
-            ]
-            self.ladders = [
-                {"x": 58, "y0": 43, "y1": 74}, {"x": 181, "y0": 43, "y1": 74},
-                {"x": 88, "y0": 74, "y1": 103}, {"x": 150, "y0": 74, "y1": 103},
-                {"x": 88, "y0": 103, "y1": 132}, {"x": 150, "y0": 103, "y1": 132},
-                {"x": 82, "y0": 132, "y1": 162}, {"x": 155, "y0": 132, "y1": 162},
-            ]
-            self.exit_rect = (190, 11, 30, 30)
-            disco_spawns = [(83, 149), (115, 149), (147, 149)]
-            for p, spawn in zip(self.players, disco_spawns):
-                p.spawn_x, p.spawn_y = map(float, spawn)
-        else:
-            self.platforms = prison_platforms
-            self.ladders = prison_ladders
-            self.exit_rect = (103, 11, 34, 32)
-            prison_spawns = [(18, 149), (115, 149), (211, 149)]
-            for p, spawn in zip(self.players, prison_spawns):
-                p.spawn_x, p.spawn_y = map(float, spawn)
         for p in self.players:
             p.new_round()
-        self.guards = [] if self.is_disco else [
-            Guard(28, 121, 8, 88, 0.55),
-            Guard(169, 121, 150, 232, 0.62),
-            Guard(82, 92, 55, 185, 0.48),
-            Guard(20, 63, 8, 90, 0.58),
-            Guard(180, 63, 150, 232, 0.66),
-        ]
-        if not self.is_disco and self.round >= 2:
-            self.guards.append(Guard(70, 32, 48, 192, 0.5))     # vigila la puerta
-        if not self.is_disco and self.round >= 3:
-            self.guards.append(Guard(60, 151, 0, 240, 0.55))    # ronda por el patio
+        # Los enemigos cambian de tipo, cantidad y recorrido según el mapa.
+        guard_count = 4 + self.round
+        self.guards = []
+        for index in range(guard_count):
+            level = 1 + index % (len(LEVEL_BY_Y) - 1)
+            platform = floor_platforms[level]
+            enemy_type = Spider if self.round >= 4 else Guard
+            enemy_height = enemy_type.HEIGHT
+            enemy_x = platform["x"] + (platform["w"] - enemy_type.WIDTH) // 2
+            enemy_y = platform["y"] - enemy_height
+            self.guards.append(enemy_type(
+                enemy_x, enemy_y, platform["x"], platform["x"] + platform["w"],
+                0.58 + index * 0.035,
+            ))
         self.powerups = []
         self.powerup_spawn_timer = 0
         self.spawn_powerup()
@@ -143,7 +140,7 @@ class GameScene:
             audio.play("warning")
 
         for guard in self.guards:
-            guard.update(self.difficulty)
+            guard.update(self.difficulty, self.players)
         if self.is_disco:
             self.ice_spawn_timer += 1
             if self.ice_spawn_timer >= 2 * config.FPS:
@@ -153,12 +150,10 @@ class GameScene:
             if self.drink_spawn_timer >= int(2.4 * config.FPS):
                 self.throw_drink()
                 self.drink_spawn_timer = 0
-            for cube in self.ice_cubes:
-                cube.update(self.platforms)
-            self.ice_cubes = [cube for cube in self.ice_cubes if cube.active]
-            for drink in self.drinks:
-                drink.update(self.platforms)
-            self.drinks = [drink for drink in self.drinks if drink.active]
+            for hazard in self.ice_cubes + self.drinks:
+                hazard.update(self.platforms)
+            self.ice_cubes = [hazard for hazard in self.ice_cubes if hazard.active]
+            self.drinks = [hazard for hazard in self.drinks if hazard.active]
         for item in self.powerups:
             item.update()
 
@@ -182,6 +177,9 @@ class GameScene:
                         self.shake = 8
                         audio.play("hit")
                         self.popup(player.x, player.y - 4, "-100", 8)
+                    elif result == SHIELDED:
+                        self.burst(player.x + 4, player.y + 6, 10)
+                        self.popup(player.x, player.y - 4, "ESCUDO", 10)
                     if result:
                         break
             if not player.active:
@@ -191,9 +189,10 @@ class GameScene:
                 if item.hits(player):
                     self.collect(item, player)
             # La puerta superior es la meta: exige tocarla, no solo saltar alto.
-            ex, ey, ew, eh = self.exit_rect
-            if (player.y + player.HEIGHT <= ey + eh and player.y < ey + eh
-                    and player.x + player.WIDTH > ex and player.x < ex + ew):
+            exit_left = config.WIDTH // 2 - 15
+            if (player.y + player.HEIGHT <= 39
+                    and player.x + player.WIDTH > exit_left
+                    and player.x < exit_left + 30):
                 bonus = 1000 + (self.timer // config.FPS) * 10
                 player.score += bonus
                 self.match.escapes[player.index - 1] += 1
@@ -230,46 +229,199 @@ class GameScene:
         targets = ([player] if category == "boost" else
                    [target for target in self.players
                     if target is not player and target.active])
-        powerup.apply(targets)
+        powerup.apply(targets, self, player)
         self.powerup_notice = (
-            "JUGADOR P" + str(player.index) + " USA " + powerup.name,
+            "JUGADOR " + str(player.index) + " USA " + powerup.name,
             powerup.description,
             player.color,
         )
         self.powerup_notice_timer = 3 * config.FPS
         audio.play("select")
 
+    def steal_boost(self, player):
+        boost_timers = (
+            "boost_speed_timer",
+            "boost_jump_timer",
+            "boost_threat_timer",
+            "boost_ghost_timer",
+        )
+        rivals = [
+            rival for rival in self.players
+            if rival is not player and rival.active
+            and (rival.powerup_slots["boost"] is not None
+                 or rival.boost_shield
+                 or any(getattr(rival, timer) for timer in boost_timers))
+        ]
+        if not rivals:
+            return "NINGUN RIVAL TIENE UN BOOST QUE ROBAR"
+        rival = rivals[pyxel.rndi(0, len(rivals) - 1)]
+        item = rival.powerup_slots["boost"]
+        if item is not None:
+            rival.powerup_slots["boost"] = None
+            player.powerup_slots["boost"] = item
+        else:
+            for timer in boost_timers:
+                setattr(player, timer, max(getattr(player, timer), getattr(rival, timer)))
+                setattr(rival, timer, 0)
+            if rival.boost_shield:
+                rival.boost_shield = False
+                player.boost_shield = True
+        return "ROBA EL BOOST DE JUGADOR " + str(rival.index)
+
+    def drop_players_one_level(self, players):
+        for player in players:
+            if not player.active or player.level <= 0:
+                continue
+            target_level = player.level - 1
+            platforms = [
+                platform for platform in self.platforms
+                if not platform.get("slope")
+                and LEVEL_BY_Y.get(platform["y"]) == target_level
+                and platform["w"] >= player.WIDTH
+            ]
+            if not platforms:
+                continue
+            platform = min(
+                platforms,
+                key=lambda item: max(
+                    item["x"] - player.x,
+                    0,
+                    player.x + player.WIDTH - (item["x"] + item["w"]),
+                ) + abs(item["y"] - (player.y + player.HEIGHT)),
+            )
+            target_y = platform["y"]
+            player.x = max(
+                platform["x"],
+                min(player.x, platform["x"] + platform["w"] - player.WIDTH),
+            )
+            player.y = target_y - player.HEIGHT
+            player.vx = player.vy = 0
+            player.drop = 0
+            player.ladder = None
+            player.on_ground = True
+            player.ground_y = target_y
+            player.ground_solid = bool(platform.get("solid"))
+            player.level = target_level
+        self.shake = max(self.shake, 12)
+
+    def teleport_to_exit_leader(self, player):
+        active = [target for target in self.players if target.active]
+        if not any(target is not player for target in active):
+            return "NO HAY OTRO JUGADOR ACTIVO"
+
+        def distance_to_exit(target):
+            dx = target.x + target.WIDTH / 2 - 120
+            dy = target.y + target.HEIGHT / 2 - 26
+            return dx * dx + dy * dy
+
+        nearest_distance = min(distance_to_exit(target) for target in active)
+        if distance_to_exit(player) <= nearest_distance:
+            return "YA ERES EL MAS CERCANO A LA SALIDA"
+        target = min(active, key=distance_to_exit)
+        player.x, player.y = target.x, target.y
+        player.vx = player.vy = 0
+        player.on_ground = target.on_ground
+        player.ground_y = target.ground_y
+        player.ground_solid = target.ground_solid
+        player.level = target.level
+        player.ladder = None
+        player.drop = 0
+        return "TE TELETRANSPORTAS AL JUGADOR " + str(target.index)
+
+    def teleport_nearest_to_farthest(self, players):
+        if len(players) < 2:
+            return "SE NECESITAN DOS RIVALES ACTIVOS"
+
+        def distance_to_exit(player):
+            dx = player.x + player.WIDTH / 2 - 120
+            dy = player.y + player.HEIGHT / 2 - 26
+            return dx * dx + dy * dy
+
+        nearest = min(players, key=distance_to_exit)
+        farthest = max(players, key=distance_to_exit)
+        if nearest is farthest:
+            farthest = max(
+                (player for player in players if player is not nearest),
+                key=distance_to_exit,
+            )
+        if (nearest.x, nearest.y) == (farthest.x, farthest.y):
+            return "YA ESTAN EN LA MISMA POSICION"
+        nearest.x, nearest.y = farthest.x, farthest.y
+        nearest.vx = nearest.vy = 0
+        nearest.on_ground = farthest.on_ground
+        nearest.ground_y = farthest.ground_y
+        nearest.ground_solid = farthest.ground_solid
+        nearest.level = farthest.level
+        nearest.ladder = None
+        nearest.drop = 0
+        return (
+            "JUGADOR " + str(nearest.index) + " VA CON EL " + str(farthest.index)
+        )
+
+    def create_checkpoint(self, player):
+        player.checkpoint = (player.x, player.y)
+        self.popup(player.x, player.y - 6, "CHECKPOINT", 10)
+
+    def attack_players(self, axis, owner, targets):
+        center_x = owner.x + owner.WIDTH / 2
+        center_y = owner.y + owner.HEIGHT / 2
+        for target in targets:
+            if not target.active:
+                continue
+            target_x = target.x + target.WIDTH / 2
+            target_y = target.y + target.HEIGHT / 2
+            hit = (
+                abs(target_y - center_y) <= 6 if axis == "horizontal"
+                else abs(target_x - center_x) <= 6
+            )
+            if not hit:
+                continue
+            result = target.take_hit()
+            if result == HIT:
+                target.score = max(0, target.score - 100)
+                self.burst(target.x + 4, target.y + 6, target.color)
+                self.popup(target.x, target.y - 4, "-100", 8)
+                audio.play("hit")
+            elif result == SHIELDED:
+                self.burst(target.x + 4, target.y + 6, 10)
+                self.popup(target.x, target.y - 4, "ESCUDO", 10)
+
+        self.attack_effect = {
+            "axis": axis,
+            "x": center_x,
+            "y": center_y,
+            "timer": 12,
+        }
+        self.shake = max(self.shake, 4)
+
     def spawn_powerup(self):
         platforms = [platform for platform in self.platforms
-                     if platform["w"] >= PowerUp.SIZE]
-        if self.is_disco:
-            platforms = [platform for platform in platforms if platform["y"] >= 117]
+                     if not platform.get("slope")
+                     and platform["w"] >= PowerUp.SIZE
+                     and (not self.is_disco
+                          or platform["y"] >= FLOOR_BOTTOM - 2 * FLOOR_SPACING)]
         platform = platforms[pyxel.rndi(0, len(platforms) - 1)]
         x = pyxel.rndi(platform["x"], platform["x"] + platform["w"] - PowerUp.SIZE)
         y = platform["y"] - PowerUp.SIZE
         self.powerups.append(create_random_powerup(x, y))
 
     def throw_ice(self):
-        # Trayectoria tipo Donkey Kong: cada lanzamiento busca uno de los tres
-        # pisos superiores antes de rodar por su borde y continuar cayendo.
+        center = config.WIDTH // 2
         lane = pyxel.rndi(0, 2)
         velocity = (-1.6, 0.0, 0.9)[lane]
-        self.ice_cubes.append(IceCube(116, 22, velocity))
+        self.ice_cubes.append(IceCube(center - 4, 60, velocity))
 
     def throw_drink(self):
-        # El bartender derecho lanza vasos hacia una plataforma aleatoria.
+        start_x, start_y = config.WIDTH // 2 + 14, 60
         target = self.platforms[pyxel.rndi(0, len(self.platforms) - 1)]
         target_x = pyxel.rndi(target["x"] + 3, target["x"] + target["w"] - 3)
-        target_y = target["y"]
-        start_x, start_y = 130, 22
+        delta_y = max(1, target["y"] - start_y)
         gravity, initial_vy = 0.24, -0.8
-        delta_y = max(1, target_y - start_y)
-        flight_time = ( -initial_vy + (initial_vy ** 2 + 2 * gravity * delta_y) ** 0.5) / gravity
-        velocity = max(-3.2, min(3.2, (target_x - start_x) / flight_time))
+        flight = (-initial_vy + (initial_vy ** 2 + 2 * gravity * delta_y) ** 0.5) / gravity
+        velocity = max(-3.2, min(3.2, (target_x - start_x) / flight))
         colors = (8, 9, 10, 11, 12, 14)
         color = colors[pyxel.rndi(0, len(colors) - 1)]
-        self.drinks.append(IceCube(start_x, start_y, velocity, kind="drink",
-                                   color=color, initial_vy=initial_vy))
+        self.drinks.append(IceCube(start_x, start_y, velocity, kind="drink", color=color, initial_vy=initial_vy))
 
     def finish(self, winner, reason, bonus=0):
         self.state = "end"
@@ -325,113 +477,181 @@ class GameScene:
             self.powerup_notice_timer -= 1
         if self.shake:
             self.shake -= 1
+        if self.attack_effect:
+            self.attack_effect["timer"] -= 1
+            if self.attack_effect["timer"] <= 0:
+                self.attack_effect = None
 
     # ------------------------------------------------------------ dibujo
     def draw_background(self):
-        if self.is_disco:
+        brick_bottom = FLOOR_BOTTOM
+        if self.round >= 4:
+            # Cueva de las arañas: piedra violeta, telarañas gigantes y ojos en la oscuridad.
             pyxel.cls(0)
-            pyxel.rect(0, 12, config.WIDTH, 29, 1)
-            # Focos y rayos de color recorren la pared como luces de discoteca.
-            light_colors = (8, 10, 12, 14)
-            for i, x in enumerate((25, 68, 172, 214)):
-                color = light_colors[(i + pyxel.frame_count // 12) % len(light_colors)]
-                pyxel.line(x, 15, x + ((pyxel.frame_count // 5 + i * 19) % 35) - 17, 40, color)
-                pyxel.circ(x, 15, 2, color)
-            pyxel.rect(88, 8, 64, 5, 5)
-            pyxel.rectb(88, 8, 64, 5, 10)
-            pyxel.text(101, 9, "NEON CLUB", 10)
-            sprites.draw_bartender(94, 22)
-            sprites.draw_bartender(126, 22)
-            pyxel.text(93, 39, "BARTENDER", 7)
-            pyxel.text(129, 39, "BARTENDER", 7)
-            # Suelo de baile con baldosas que parpadean.
-            for x in range(0, config.WIDTH, 12):
-                color = 2 if (x // 12 + pyxel.frame_count // 8) % 3 else 13
-                pyxel.line(x, 164, 120 + (x - 120) // 2, 179, color)
-            ex, ey, ew, eh = self.exit_rect
-            pyxel.rect(ex, ey, ew, eh, 0)
-            pyxel.rectb(ex, ey, ew, eh, 10)
-            pyxel.rect(ex + 5, ey + 11, ew - 10, eh - 11, 3)
-            pyxel.text(ex + 7, ey + 4, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
-            return
-        pyxel.cls(1)
-        sprites.draw_bricks(0, 8, config.WIDTH, 162)
-        for x in (12, 220):
-            pyxel.rect(x, 18, 8, 3, 8 if pyxel.frame_count % 20 < 10 else 9)
-        # Puerta de salida
-        pyxel.rect(105, 13, 30, 28, 0)
-        pyxel.rectb(103, 11, 34, 32, 10)
-        pyxel.rect(110, 23, 20, 18, 3)
-        pyxel.text(113, 16, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
+            sprites.draw_bricks(0, 8, config.WIDTH, brick_bottom - 8)
+            for x, y in (
+                (8, 20), (config.WIDTH - 50, 18), (18, 188),
+                (config.WIDTH - 62, 145), (config.WIDTH // 2 - 20, 80),
+                (config.WIDTH // 2 + 25, 32),
+            ):
+                for r in range(4):
+                    pyxel.line(x, y + r * 3, x + 34 - r * 5, y + 26, 13)
+                    pyxel.line(x + 34 - r * 5, y, x, y + 26 - r * 3, 5)
+                pyxel.line(x + 17, y, x + 17, y + 28, 13)
+            for x in range(20, 310, 34):
+                pyxel.circ(x, 30 + (x % 5) * 17, 2, 8)
+                pyxel.pset(x + 1, 30 + (x % 5) * 17, 7)
+            pyxel.rect(0, 8, config.WIDTH, 2, 5)
+        elif self.round == 3:
+            # Torre exterior: cielo nocturno, ventanas y silueta de torres.
+            pyxel.cls(1)
+            for x in range(0, config.WIDTH, 90):
+                height = 48 + (x % 5) * 12
+                pyxel.rect(x, 12, 70, height, 0)
+                for wy in range(22, 12 + height - 8, 15):
+                    pyxel.rect(x + 12, wy, 7, 8, 5)
+                    pyxel.rect(x + 48, wy, 7, 8, 5)
+            for x in range(8, config.WIDTH, 29):
+                pyxel.pset(x, 24 + (x % 4) * 9, 7)
+            sprites.draw_bricks(0, 105, config.WIDTH, brick_bottom - 105)
+        elif self.round == 2:
+            pyxel.cls(0)
+            pyxel.rect(0, 12, config.WIDTH, 44, 1)
+            for i, x in enumerate(range(32, config.WIDTH, 96)):
+                color = (8, 10, 12, 14)[(i + pyxel.frame_count // 12) % 4]
+                pyxel.line(x, 16, x + ((pyxel.frame_count // 5 + i * 19) % 70) - 35, 54, color)
+                pyxel.circ(x, 16, 3, color)
+            pyxel.rect(config.WIDTH // 2 - 42, 8, 84, 7, 5)
+            pyxel.rectb(config.WIDTH // 2 - 42, 8, 84, 7, 10)
+            pyxel.text(config.WIDTH // 2 - 28, 9, "NEON CLUB", 10)
+            sprites.draw_bartender(config.WIDTH // 2 - 18, 30)
+            sprites.draw_bartender(config.WIDTH // 2 + 8, 30)
+        else:
+            pyxel.cls(1)
+            sprites.draw_bricks(0, 8, config.WIDTH, brick_bottom - 8)
+            for x in range(18, config.WIDTH, 48):
+                pyxel.rect(x, 24, 18, 25, 5)
+                pyxel.rect(x + 4, 28, 10, 17, 10)
+        # Salida centrada en la parte superior.
+        exit_left = config.WIDTH // 2 - 15
+        pyxel.rect(exit_left, 13, 30, 28, 0)
+        pyxel.rectb(exit_left - 2, 11, 34, 32, 10)
+        pyxel.rect(exit_left + 5, 23, 20, 18, 3)
+        pyxel.text(exit_left + 3, 16, "EXIT", 10 if pyxel.frame_count % 30 < 20 else 9)
 
     def draw_platforms(self):
         for p in self.platforms:
-            if self.is_disco:
-                pyxel.rect(p["x"], p["y"], p["w"], p["h"], 1)
-                pyxel.line(p["x"], p["y"], p["x"] + p["w"] - 1, p["y"],
-                           (10, 12, 14)[(p["y"] // 10) % 3])
-                if p.get("solid"):
-                    for x in range(p["x"], p["x"] + p["w"], 12):
-                        pyxel.line(x, p["y"] + 5, x + 5, p["y"] + p["h"] - 1, 13)
+            if p.get("slope"):
+                x1, y1 = p["x"], p["y"]
+                x2, y2 = x1 + p["w"], p["y2"]
+                pyxel.line(x1, y1, x2, y2, 9)
+                pyxel.line(x1, y1 + 2, x2, y2 + 2, 4)
+                for k in range(0, p["w"], 8):
+                    yy = int(y1 + (y2 - y1) * (k / p["w"]))
+                    pyxel.line(x1 + k, yy + 3, x1 + k + 4, yy + 3, 5)
             else:
                 sprites.draw_platform(p)
+            if any(player.troll_honey_timer for player in self.players):
+                if p.get("slope"):
+                    pyxel.line(p["x"], p["y"] - 1,
+                               p["x"] + p["w"], p["y2"] - 1, 10)
+                else:
+                    pyxel.line(p["x"], p["y"] - 1,
+                               p["x"] + p["w"] - 1, p["y"] - 1, 10)
         for lad in self.ladders:
-            sprites.draw_ladder(lad["x"], lad["y0"], lad["y1"])
+            # El sprite de escalera mide 9 px; se centra en el area de subida.
+            ladder_x = lad["x"] + (lad.get("w", 9) - 9) / 2
+            sprites.draw_ladder(int(ladder_x), lad["y0"], lad["y1"])
+
+    def draw_checkpoints(self):
+        for player in self.players:
+            if player.checkpoint is None:
+                continue
+            x, y = player.checkpoint
+            pole_x = int(x + player.WIDTH // 2)
+            foot_y = int(y + player.HEIGHT)
+            pyxel.line(pole_x, foot_y, pole_x, foot_y - 20, 10)
+            pyxel.rect(pole_x + 1, foot_y - 20, 8, 5, player.color)
+
+    def draw_attack_effect(self):
+        if self.attack_effect is None:
+            return
+        effect = self.attack_effect
+        color = 8 if effect["axis"] == "horizontal" else 12
+        if effect["axis"] == "horizontal":
+            y = int(effect["y"])
+            for offset in (-4, 0, 4):
+                pyxel.line(0, y + offset, config.WIDTH - 1, y + offset, color)
+        else:
+            x = int(effect["x"])
+            for offset in (-4, 0, 4):
+                pyxel.line(x + offset, 0, x + offset, config.HEIGHT - 1, color)
 
     def draw_hud(self):
         pyxel.rect(0, 0, config.WIDTH, 11, 0)
-        stage_name = "DISCO" if self.is_disco else "RONDA " + str(self.round)
+        stage_name = "NEON CLUB" if self.is_disco else "RONDA " + str(self.round)
         pyxel.text(4, 3, stage_name + " " + str(self.round) + "/" + str(self.match.max_rounds), 7)
         best = max([self.best] + [p.score for p in self.players])
         ui.text_c(3, "HI " + str(best).zfill(5), 12)
         secs = max(0, self.timer // config.FPS)
         warn = secs <= 10 and pyxel.frame_count % 20 < 10
-        pyxel.text(194, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
+        pyxel.text(config.WIDTH - 46, 3, "TIME " + str(secs).zfill(2), 8 if warn else 10)
         count = len(self.players)
-        slot = 232 // count
+        slot = config.WIDTH // count
         for i, p in enumerate(self.players):
             x = 4 + i * slot
-            pyxel.rect(x, 169, 72, 10, 0)
-            pyxel.text(x + 2, 170, "P" + str(p.index), p.color)
+            y = config.HEIGHT - 14
+            pyxel.rect(x, y, 98, 10, 0)
+            pyxel.text(x + 2, y + 1, "P" + str(p.index), p.color)
             for h in range(config.START_LIVES):
-                sprites.draw_heart(x + 12 + h * 6, 170, h < p.lives)
-            pyxel.text(x + 31, 170, str(p.score), 7)
+                sprites.draw_heart(x + 12 + h * 6, y + 1, h < p.lives)
+            pyxel.text(x + 31, y + 1, str(p.score), 7)
             for index, category in enumerate(("boost", "troll")):
-                item_x = x + 53 + index * 10
+                item_x = x + 65 + index * 10
                 item = p.powerup_slots[category]
-                pyxel.rectb(item_x, 169, 9, 9, 10 if item else 5)
+                pyxel.rectb(item_x, y, 9, 9, 10 if item else 5)
                 if item is not None:
-                    item.draw_icon(item_x, 169)
+                    item.draw_icon(item_x, y)
             dash = 1 - p.cooldown_dash / DASH_COOLDOWN
-            pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
-            boost_effect = max(p.boost_speed_timer, p.boost_jump_timer)
-            troll_effect = max(p.troll_slow_timer, p.troll_no_jump_timer)
+            pyxel.rect(x + 2, y + 9, int(30 * dash), 1, 10 if dash >= 1 else 5)
+            boost_effect = max(
+                p.boost_speed_timer, p.boost_jump_timer,
+                p.boost_threat_timer, p.boost_ghost_timer,
+                config.BOOST_DURATION_SECONDS * config.FPS if p.boost_shield else 0,
+            )
+            troll_effect = max(
+                p.troll_slow_timer, p.troll_honey_timer,
+                p.troll_jump_weak_timer, p.troll_invert_timer,
+            )
             boost_ratio = boost_effect / (config.BOOST_DURATION_SECONDS * config.FPS)
             troll_ratio = troll_effect / (config.TROLL_DURATION_SECONDS * config.FPS)
             effect_ratio = min(1.0, max(boost_ratio, troll_ratio))
-            pyxel.rect(x + 38, 177, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
+            pyxel.rect(x + 2, y + 7, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
 
     def draw_countdown(self):
-        ui.big_text_c(46, "RONDA " + str(self.round), 3, (7, 12), shadow=2)
+        title = "NIDO DE ARANAS" if self.round >= 4 else "NIVEL " + str(self.round)
+        ui.big_text_c(46, title, 3, (7, 12), shadow=2)
         if self.count < 90:
             ui.big_text_c(80, str(3 - self.count // 30), 5, (10, 9, 8), shadow=2)
         else:
             ui.big_text_c(80, "GO!", 5, (11, 3), shadow=1)
 
     def draw_end(self):
-        ui.panel(40, 62, 160, 50, 10)
+        panel_x = (config.WIDTH - 160) // 2
+        panel_y = (config.HEIGHT - 50) // 2
+        ui.panel(panel_x, panel_y, 160, 50, 10)
         if self.reason == "ESCAPE":
-            ui.text_c(68, "PRESO " + str(self.winner.index) + " ESCAPA!", self.winner.color)
-            ui.text_c(79, "BONUS +" + str(self.bonus), 10)
+            ui.text_c(panel_y + 6, "PRESO " + str(self.winner.index) + " ESCAPA!", self.winner.color)
+            ui.text_c(panel_y + 17, "BONUS +" + str(self.bonus), 10)
         elif self.reason == "TIME":
-            ui.text_c(68, "TIEMPO AGOTADO", 8)
-            ui.text_c(79, "NADIE HA ESCAPADO", 7)
+            ui.text_c(panel_y + 6, "TIEMPO AGOTADO", 8)
+            ui.text_c(panel_y + 17, "NADIE HA ESCAPADO", 7)
         else:
-            ui.text_c(68, "TODOS CAPTURADOS", 8)
-            ui.text_c(79, "GAME OVER", 7)
+            ui.text_c(panel_y + 6, "TODOS CAPTURADOS", 8)
+            ui.text_c(panel_y + 17, "GAME OVER", 7)
         last = self.match.game_over or self.round >= self.match.max_rounds
         if self.end_timer > 25 and ui.blink(30, 20):
-            ui.text_c(96, "ENTER: " + ("RESULTADOS" if last else "SIGUIENTE RONDA"), 12)
+            ui.text_c(panel_y + 34, "ENTER: " + ("RESULTADOS" if last else "SIGUIENTE RONDA"), 12)
 
     def draw(self):
         sx = pyxel.rndi(-2, 2) if self.shake else 0
@@ -439,16 +659,16 @@ class GameScene:
         pyxel.camera(sx, sy)
         self.draw_background()
         self.draw_platforms()
+        self.draw_checkpoints()
         for item in self.powerups:
             item.draw()
         for guard in self.guards:
             guard.draw()
-        for cube in self.ice_cubes:
-            cube.draw()
-        for drink in self.drinks:
-            drink.draw()
+        for hazard in self.ice_cubes + self.drinks:
+            hazard.draw()
         for player in self.players:
             player.draw()
+        self.draw_attack_effect()
         for p in self.particles:
             pyxel.pset(int(p[0]), int(p[1]), p[5])
         for x, y, text, color, life in self.popups:
@@ -461,10 +681,12 @@ class GameScene:
             self.draw_end()
         if self.powerup_notice_timer and self.powerup_notice:
             title, description, color = self.powerup_notice
-            ui.panel(14, 15, 212, 25, 10)
+            ui.panel((config.WIDTH - 212) // 2, 15, 212, 25, 10)
             ui.text_c(19, title, color)
             ui.text_c(29, description, 7)
         if self.paused:
-            ui.panel(60, 70, 120, 40, 10)
-            ui.text_c(78, "PAUSA", 10)
-            ui.text_c(90, "P SEGUIR   ESC MENU", 7)
+            panel_x = (config.WIDTH - 120) // 2
+            panel_y = (config.HEIGHT - 40) // 2
+            ui.panel(panel_x, panel_y, 120, 40, 10)
+            ui.text_c(panel_y + 8, "PAUSA", 10)
+            ui.text_c(panel_y + 20, "P SEGUIR   ESC MENU", 7)

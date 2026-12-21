@@ -63,19 +63,20 @@ class LoreScene:
         self.game.change_scene(MenuScene(self.game))
 
     def draw(self):
+        offset_y = (config.HEIGHT - 180) // 2
         pyxel.cls(0)
         for y in range(0, config.HEIGHT, 3):           # lineas de monitor CRT
             pyxel.line(0, y, config.WIDTH, y, 1)
-        ui.panel(10, 8, 220, 160, 12)
-        ui.text_c(14, "- HISTORIA " + str(self.page + 1) + "/" + str(len(PAGES)) + " -", 10)
+        ui.panel((config.WIDTH - 220) // 2, 8 + offset_y, 220, 160, 12)
+        ui.text_c(14 + offset_y, "- HISTORIA " + str(self.page + 1) + "/" + str(len(PAGES)) + " -", 10)
         remaining = int(self.chars)
         for i, line in enumerate(PAGES[self.page]):
             shown = line[:max(0, remaining)]
             remaining -= len(line)
-            ui.text(24, 34 + i * 11, shown, 11 if i == 0 and self.page == 0 else 7)
+            ui.text((config.WIDTH - 172) // 2, 34 + offset_y + i * 11, shown, 11 if i == 0 and self.page == 0 else 7)
         done = self.chars >= self.total()
         if done and ui.blink(30, 20):
             last = self.page == len(PAGES) - 1
-            ui.text_c(152, "ENTER: " + ("VOLVER" if last else "SIGUIENTE"), 10)
+            ui.text_c(152 + offset_y, "ENTER: " + ("VOLVER" if last else "SIGUIENTE"), 10)
         elif not done:
-            ui.text_c(152, "ENTER: SALTAR", 6)
+            ui.text_c(152 + offset_y, "ENTER: SALTAR", 6)

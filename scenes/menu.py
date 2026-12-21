@@ -5,7 +5,7 @@ from assets import audio, sprites
 from core import hiscore
 from core.match import Match
 
-OPTIONS = ["JUGAR", "HISTORIA", "CONTROLES", "SALIR"]
+OPTIONS = ["JUGAR", "ELEGIR NIVEL", "HISTORIA", "CONTROLES", "SALIR"]
 
 
 class MenuScene:
@@ -45,38 +45,43 @@ class MenuScene:
             from scenes.player_select import PlayerSelectScene
             self.game.change_scene(PlayerSelectScene(self.game))
         elif index == 1:
+            from scenes.level_select import LevelSelectScene
+            self.game.change_scene(LevelSelectScene(self.game))
+        elif index == 2:
             from scenes.lore import LoreScene
             self.game.change_scene(LoreScene(self.game))
-        elif index == 2:
+        elif index == 3:
             from scenes.instructions import InstructionsScene
             self.game.change_scene(InstructionsScene(self.game))
         else:
             self.confirm_exit = True
 
     def draw(self):
-        ui.synth_bg(horizon=100)
-        ui.text_c(4, "ARCADE SYSTEM // 1984", 12)
-        ui.big_text_c(14, "PRISON", 3, (7, 7, 12, 12, 13, 13), shadow=2)
-        ui.big_text_c(34, "BREAKDOWN", 3, (10, 10, 9, 9, 8, 8), shadow=2)
-        ui.text_c(56, "1-3 PLAYER ESCAPE RACE", 14)
+        offset_y = (config.HEIGHT - 240) // 2
+        panel_x = (config.WIDTH - 96) // 2
+        ui.synth_bg(horizon=100 + offset_y)
+        ui.text_c(4 + offset_y, "ARCADE SYSTEM // 1984", 12)
+        ui.big_text_c(14 + offset_y, "PRISON", 3, (7, 7, 12, 12, 13, 13), shadow=2)
+        ui.big_text_c(34 + offset_y, "BREAKDOWN", 3, (10, 10, 9, 9, 8, 8), shadow=2)
+        ui.text_c(56 + offset_y, "1-3 PLAYER ESCAPE RACE", 14)
         # Los tres presos corriendo por el menu.
         for i, color in enumerate(config.PLAYER_COLORS):
             x = (pyxel.frame_count // 2 + i * 70) % (config.WIDTH + 40) - 20
             frame = "walk1" if (pyxel.frame_count // 5) % 2 == 0 else "walk2"
-            sprites.draw_player(x, 70, frame, color)
-        ui.panel(78, 90, 84, 52, 10)
+            sprites.draw_player(x, 70 + offset_y, frame, color)
+        ui.panel(panel_x, 86 + offset_y, 96, 66, 10)
         for i, name in enumerate(OPTIONS):
-            y = 96 + i * 11
+            y = 91 + offset_y + i * 11
             if i == self.cursor:
-                ui.text(86, y, ">", 8 if ui.blink(20, 12) else 10)
-                ui.text(96, y, name, 10)
+                ui.text(panel_x + 8, y, ">", 8 if ui.blink(20, 12) else 10)
+                ui.text(panel_x + 18, y, name, 10)
             else:
-                ui.text(96, y, name, 7)
-        ui.text_c(150, "W/S O FLECHAS + ENTER", 6)
-        ui.text_c(160, "HI-SCORE " + str(self.hiscore).zfill(5), 10)
+                ui.text(panel_x + 18, y, name, 7)
+        ui.text_c(150 + offset_y, "W/S O FLECHAS + ENTER", 6)
+        ui.text_c(160 + offset_y, "HI-SCORE " + str(self.hiscore).zfill(5), 10)
         if ui.blink(30, 20):
-            ui.text_c(171, "INSERT COIN", 8)
+            ui.text_c(171 + offset_y, "INSERT COIN", 8)
         if self.confirm_exit:
-            ui.panel(35, 68, 170, 45, 8)
-            ui.text_c(78, "QUIERES SALIR DEL JUEGO?", 7)
-            ui.text_c(94, "Y / ENTER  SI     N / ESC  NO", 10)
+            ui.panel((config.WIDTH - 170) // 2, 68 + offset_y, 170, 45, 8)
+            ui.text_c(78 + offset_y, "QUIERES SALIR DEL JUEGO?", 7)
+            ui.text_c(94 + offset_y, "Y / ENTER  SI     N / ESC  NO", 10)

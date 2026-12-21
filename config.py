@@ -1,13 +1,13 @@
 import os
 import pyxel
 
-WIDTH = 240
-HEIGHT = 180
+WIDTH = 640
+HEIGHT = 360
 FPS = 30
 TITLE = "PRISON BREAKDOWN"
 
 # Partida arcade: varias rondas, cada una mas dificil.
-MAX_ROUNDS = 3
+MAX_ROUNDS = 4
 ROUND_SECONDS = 60       # duracion de la ronda 1
 ROUND_TIME_STEP = 5      # segundos que se restan en cada ronda siguiente
 START_LIVES = 3
@@ -18,10 +18,10 @@ TROLL_DURATION_SECONDS = 6
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HISCORE_FILE = os.path.join(BASE_DIR, "hiscore.txt")
 
-# Teclas: izquierda, derecha, salto, bajar, dash, usar Boost, usar Troll
+# Teclas: izquierda, derecha, salto, bajar, dash/Boost, usar Boost, usar Troll
 PLAYER_CONTROLS = [
-    (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_F, pyxel.KEY_E),
-    (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_H, pyxel.KEY_O),
-    (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_RETURN, pyxel.KEY_RSHIFT),
+    (pyxel.KEY_A, pyxel.KEY_D, pyxel.KEY_W, pyxel.KEY_S, pyxel.KEY_Q, pyxel.KEY_Q, pyxel.KEY_E),
+    (pyxel.KEY_J, pyxel.KEY_L, pyxel.KEY_I, pyxel.KEY_K, pyxel.KEY_U, pyxel.KEY_U, pyxel.KEY_O),
+    (pyxel.KEY_LEFT, pyxel.KEY_RIGHT, pyxel.KEY_UP, pyxel.KEY_DOWN, pyxel.KEY_MINUS, pyxel.KEY_MINUS, pyxel.KEY_RSHIFT),
 ]
 PLAYER_COLORS = [11, 12, 14]

@@ -3,7 +3,7 @@ import pyxel
 import config
 from assets import sprites, audio
 
-NONE, HIT = 0, 1
+NONE, HIT, SHIELDED = 0, 1, 2
 DASH_COOLDOWN = 105
 
 
@@ -41,8 +41,14 @@ class Player:
         self.powerup_slots = {"boost": None, "troll": None}
         self.boost_speed_timer = 0
         self.boost_jump_timer = 0
+        self.boost_threat_timer = 0
+        self.boost_ghost_timer = 0
+        self.boost_shield = False
         self.troll_slow_timer = 0
-        self.troll_no_jump_timer = 0
+        self.troll_honey_timer = 0
+        self.troll_jump_weak_timer = 0
+        self.troll_invert_timer = 0
+        self.checkpoint = None
         if full:
             self.score = 0
             self.lives = config.START_LIVES
@@ -57,39 +63,51 @@ class Player:
             return
         left, right, jump, down, dash = self.controls
         for name in ("invuln", "dash_timer", "stun_timer", "cooldown_dash", "drop",
-                     "boost_speed_timer", "boost_jump_timer",
-                     "troll_slow_timer", "troll_no_jump_timer"):
+                     "boost_speed_timer", "boost_jump_timer", "boost_threat_timer",
+                     "boost_ghost_timer",
+                     "troll_slow_timer", "troll_honey_timer",
+                     "troll_jump_weak_timer", "troll_invert_timer"):
             value = getattr(self, name)
             if value:
                 setattr(self, name, value - 1)
 
         speed_multiplier = (1.5 if self.boost_speed_timer else 1.0)
         if self.troll_slow_timer:
-            speed_multiplier *= 0.6
+            speed_multiplier *= 0.7
 
         if self.stun_timer == 0:
             direction = int(pyxel.btn(right)) - int(pyxel.btn(left))
+            if self.troll_invert_timer:
+                direction = -direction
+            jump_pressed = pyxel.btnp(jump)
+            honey_stuck = self.troll_honey_timer and self.on_ground and not jump_pressed
+            if honey_stuck:
+                direction = 0
             if direction:
                 self.facing = direction
                 self.anim += 1
-            if pyxel.btnp(dash) and self.cooldown_dash == 0:
+            if not honey_stuck and pyxel.btnp(dash) and self.cooldown_dash == 0:
                 self.dash_timer = 9
                 self.cooldown_dash = DASH_COOLDOWN
                 audio.play("dash")
             # El dash empuja siempre hacia donde mira, aunque sueltes la tecla.
-            self.vx = (self.facing * 3.2 if self.dash_timer else direction * 1.55)
+            self.vx = (0.0 if honey_stuck else
+                       self.facing * 3.2 if self.dash_timer else direction * 1.55)
             self.vx *= speed_multiplier
             lad = self.find_ladder(ladders)
             if self.ladder is None and lad and (pyxel.btn(jump) or pyxel.btn(down)):
                 self.ladder = lad                     # agarra la escalera
-                self.x = lad["x"] + 4.5 - self.WIDTH / 2
+                self.x = lad["x"] + lad.get("w", 9) / 2 - self.WIDTH / 2
                 self.vx = self.vy = 0.0
                 self.drop = 10
             if self.ladder is not None:
                 self.climb(direction, speed_multiplier)
                 return
-            if pyxel.btnp(jump) and self.on_ground and not self.troll_no_jump_timer:
-                self.vy = -5.8 if self.boost_jump_timer else -4.7
+            if jump_pressed and self.on_ground:
+                jump_velocity = -5.8 if self.boost_jump_timer else -4.7
+                if self.troll_jump_weak_timer:
+                    jump_velocity *= 0.8
+                self.vy = jump_velocity
                 self.on_ground = False
                 audio.play("jump")
             if pyxel.btnp(down) and self.on_ground and not self.ground_solid:
@@ -98,17 +116,37 @@ class Player:
             self.vx *= 0.85
 
         self.vy = min(self.vy + 0.22, 4.2)
+        old_top = self.y
         old_bottom = self.y + self.HEIGHT
         self.x += self.vx
         self.x = max(0, min(config.WIDTH - self.WIDTH, self.x))
 
         self.y += self.vy
         self.on_ground = False
+        if self.vy < 0 and not self.boost_ghost_timer:
+            for p in platforms:
+                platform_bottom = p["y"] + p.get("h", 6)
+                if (old_top >= platform_bottom and self.y <= platform_bottom
+                        and self.x + self.WIDTH > p["x"] and self.x < p["x"] + p["w"]):
+                    self.y = platform_bottom
+                    self.vy = 0
+                    break
         if self.vy >= 0:
             for p in platforms:
                 if self.drop and not p.get("solid"):
                     continue
-                if (old_bottom <= p["y"] + 1 and self.y + self.HEIGHT >= p["y"]
+                if p.get("slope"):
+                    cx = self.x + self.WIDTH / 2
+                    if p["x"] <= cx <= p["x"] + p["w"]:
+                        surface = p["y"] + (p["y2"] - p["y"]) * ((cx - p["x"]) / p["w"])
+                        if old_bottom <= surface + 2 and self.y + self.HEIGHT >= surface:
+                            self.y = surface - self.HEIGHT
+                            self.vy = 0
+                            self.on_ground = True
+                            self.ground_y = int(surface)
+                            self.ground_solid = False
+                            break
+                elif (old_bottom <= p["y"] + 1 and self.y + self.HEIGHT >= p["y"]
                         and self.x + self.WIDTH > p["x"] and self.x < p["x"] + p["w"]):
                     self.y = p["y"] - self.HEIGHT
                     self.vy = 0
@@ -123,7 +161,8 @@ class Player:
         cx = self.x + self.WIDTH / 2
         feet = self.y + self.HEIGHT
         for lad in ladders:
-            if lad["x"] <= cx <= lad["x"] + 9 and lad["y0"] - 1 <= feet <= lad["y1"] + 1:
+            if (lad["x"] <= cx <= lad["x"] + lad.get("w", 9)
+                    and lad["y0"] - 1 <= feet <= lad["y1"] + 1):
                 return lad
         return None
 
@@ -137,7 +176,7 @@ class Player:
             self.vy = 0.0
             self.drop = 0
             return
-        move = int(pyxel.btn(down)) - int(pyxel.btn(jump) and not self.troll_no_jump_timer)
+        move = int(pyxel.btn(down)) - int(pyxel.btn(jump))
         self.vy = 0.0
         if move:
             self.anim += 1
@@ -155,12 +194,22 @@ class Player:
             self.on_ground = False
 
     def take_hit(self, force=False):
-        """Devuelve HIT o NONE."""
+        """Devuelve HIT, SHIELDED o NONE."""
         if not force and self.invuln:
             return NONE
+        if self.boost_shield:
+            self.boost_shield = False
+            self.invuln = max(self.invuln, 20)
+            self.vx = self.vy = 0
+            self.dash_timer = 0
+            self.ladder = None
+            if force:
+                self.x, self.y = self.checkpoint or (self.spawn_x, self.spawn_y)
+            return SHIELDED
         self.lives -= 1
         self.invuln = 75
-        self.x, self.y = self.spawn_x, self.spawn_y
+        self.x, self.y = self.checkpoint or (self.spawn_x, self.spawn_y)
+        self.checkpoint = None
         self.vx = self.vy = 0
         self.dash_timer = 0
         self.ladder = None
@@ -184,6 +233,10 @@ class Player:
             return
         x, y = int(self.x), int(self.y)
         sprites.draw_player(x, y, self.frame_name(), self.color, self.facing < 0, self.index)
+        if self.boost_shield:
+            pyxel.circb(x + self.WIDTH // 2, y + self.HEIGHT // 2, 8, 10)
+        if self.boost_ghost_timer:
+            pyxel.circb(x + self.WIDTH // 2, y + self.HEIGHT // 2, 7, 12)
         if self.stun_timer:
             for k in range(3):
                 a = pyxel.frame_count * 0.25 + k * 2.1
