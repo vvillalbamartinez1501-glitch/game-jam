@@ -13,8 +13,21 @@ class Guard:
         self.direction = 1
         self.phase = 0
 
-    def update(self, difficulty=1.0):
+    def update(self, difficulty=1.0, players=()):
         self.phase = (self.phase + 1) % 32
+        threatened = [
+            player for player in players
+            if player.active and player.boost_threat_timer
+            and abs(player.y - self.y) < 20
+            and abs((player.x + player.WIDTH / 2) - (self.x + self.WIDTH / 2)) < 64
+        ]
+        if threatened:
+            player = min(
+                threatened,
+                key=lambda target: abs((target.x + target.WIDTH / 2)
+                                       - (self.x + self.WIDTH / 2)),
+            )
+            self.direction = -1 if self.x + self.WIDTH / 2 < player.x + player.WIDTH / 2 else 1
         self.x += self.speed * difficulty * self.direction
         if self.x <= self.min_x or self.x + self.WIDTH >= self.max_x:
             self.direction *= -1
@@ -40,8 +53,21 @@ class Spider:
         self.direction = 1
         self.phase = 0
 
-    def update(self, difficulty=1.0):
+    def update(self, difficulty=1.0, players=()):
         self.phase = (self.phase + 1) % 24
+        threatened = [
+            player for player in players
+            if player.active and player.boost_threat_timer
+            and abs(player.y - self.y) < 20
+            and abs((player.x + player.WIDTH / 2) - (self.x + self.WIDTH / 2)) < 64
+        ]
+        if threatened:
+            player = min(
+                threatened,
+                key=lambda target: abs((target.x + target.WIDTH / 2)
+                                       - (self.x + self.WIDTH / 2)),
+            )
+            self.direction = -1 if self.x + self.WIDTH / 2 < player.x + player.WIDTH / 2 else 1
         self.x += self.speed * difficulty * self.direction
         if self.x <= self.min_x or self.x + self.WIDTH >= self.max_x:
             self.direction *= -1
