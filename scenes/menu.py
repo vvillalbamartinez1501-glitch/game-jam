@@ -58,7 +58,8 @@ class MenuScene:
 
     def draw(self):
         offset_y = (config.HEIGHT - 240) // 2
-        panel_x = (config.WIDTH - 96) // 2
+        panel_width = 190
+        panel_x = (config.WIDTH - panel_width) // 2
         ui.synth_bg(horizon=100 + offset_y)
         ui.text_c(4 + offset_y, "ARCADE SYSTEM // 1984", 12)
         ui.big_text_c(14 + offset_y, "PRISON", 3, (7, 7, 12, 12, 13, 13), shadow=2)
@@ -69,18 +70,18 @@ class MenuScene:
             x = (pyxel.frame_count // 2 + i * 70) % (config.WIDTH + 40) - 20
             frame = "walk1" if (pyxel.frame_count // 5) % 2 == 0 else "walk2"
             sprites.draw_player(x, 70 + offset_y, frame, color)
-        ui.panel(panel_x, 86 + offset_y, 96, 66, 10)
+        ui.panel(panel_x, 86 + offset_y, panel_width, 118, 10)
         for i, name in enumerate(OPTIONS):
-            y = 91 + offset_y + i * 11
+            y = 93 + offset_y + i * 20
             if i == self.cursor:
-                ui.text(panel_x + 8, y, ">", 8 if ui.blink(20, 12) else 10)
-                ui.text(panel_x + 18, y, name, 10)
+                ui.big_text(panel_x + 12, y, ">", 2, (8 if ui.blink(20, 12) else 10,))
+                ui.big_text(panel_x + 32, y, name, 2, (10,))
             else:
-                ui.text(panel_x + 18, y, name, 7)
-        ui.text_c(150 + offset_y, "W/S O FLECHAS + ENTER", 6)
-        ui.text_c(160 + offset_y, "HI-SCORE " + str(self.hiscore).zfill(5), 10)
+                ui.big_text(panel_x + 32, y, name, 2, (7,))
+        ui.big_text_c(214 + offset_y, "W/S O FLECHAS + ENTER", 2, (6,))
+        ui.big_text_c(236 + offset_y, "HI-SCORE " + str(self.hiscore).zfill(5), 2, (10,))
         if ui.blink(30, 20):
-            ui.text_c(171 + offset_y, "INSERT COIN", 8)
+            ui.big_text_c(258 + offset_y, "INSERT COIN", 2, (8,))
         if self.confirm_exit:
             ui.panel((config.WIDTH - 170) // 2, 68 + offset_y, 170, 45, 8)
             ui.text_c(78 + offset_y, "QUIERES SALIR DEL JUEGO?", 7)

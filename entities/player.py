@@ -43,6 +43,7 @@ class Player:
         self.level = 0
         self.anim = 0
         self.ladder = None
+        self.ladder_exit = None
         self.powerup_slots = {"boost": None, "troll": None}
         self.boost_speed_timer = 0
         self.boost_jump_timer = 0
@@ -170,6 +171,14 @@ class Player:
         cx = self.x + self.WIDTH / 2
         feet = self.y + self.HEIGHT
         for lad in ladders:
+            if lad is self.ladder_exit:
+                left = lad["x"]
+                right = lad["x"] + lad["w"]
+                at_bottom = abs(feet - lad["y1"]) <= 2
+                if cx < left or cx > right or at_bottom:
+                    self.ladder_exit = None
+                else:
+                    continue
             if lad["x"] <= cx <= lad["x"] + lad["w"] and lad["y0"] - 1 <= feet <= lad["y1"] + 1:
                 return lad
         return None
@@ -197,6 +206,8 @@ class Player:
             self.ground_y = lad["y0"] if top else lad["y1"]
             self.ground_solid = not top and lad.get("solid_bottom", False)
             self.ladder = None
+            if top:
+                self.ladder_exit = lad
             self.drop = 0
         else:
             self.on_ground = False
@@ -211,6 +222,7 @@ class Player:
             self.vx = self.vy = 0
             self.dash_timer = 0
             self.ladder = None
+            self.ladder_exit = None
             if force:
                 self.x, self.y = self.checkpoint or (self.spawn_x, self.spawn_y)
             return SHIELDED
@@ -221,6 +233,7 @@ class Player:
         self.vx = self.vy = 0
         self.dash_timer = 0
         self.ladder = None
+        self.ladder_exit = None
         if self.lives <= 0:
             self.active = False
         return HIT

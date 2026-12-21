@@ -35,6 +35,14 @@ class BoostPowerUp(PowerUp):
     category = "boost"
     kind = "boost"
     name = "BOOST"
+    ICONS = {
+        "MANOS LARGAS": "boost_steal",
+        "AMENAZANTE": "boost_threat",
+        "ESCUDO": "boost_shield",
+        "FANTASMON": "boost_ghost",
+        "TELETRANSPORTE": "boost_teleport",
+        "SPAWNPOINT": "boost_checkpoint",
+    }
     EFFECTS = (
         ("MANOS LARGAS", "ROBA EL BOOST A UN RIVAL"),
         ("AMENAZANTE", "LOS GUARDIAS TE EVITAN"),
@@ -48,6 +56,7 @@ class BoostPowerUp(PowerUp):
         super().__init__(x, y)
         self.name, self.description = self.EFFECTS[
             pyxel.rndi(0, len(self.EFFECTS) - 1)]
+        self.kind = self.ICONS[self.name]
 
     def apply(self, targets, scene, user):
         duration = config.BOOST_DURATION_SECONDS * config.FPS
@@ -71,6 +80,15 @@ class TrollPowerUp(PowerUp):
     category = "troll"
     kind = "troll"
     name = "TROLL"
+    ICONS = {
+        "SUELO DE MIEL": "troll_honey",
+        "TERREMOTO": "troll_earthquake",
+        "RAYO": "troll_lightning",
+        "AMBIZURDO": "troll_invert",
+        "ATAQUE HORIZONTAL": "troll_attack_horizontal",
+        "ATAQUE VERTICAL": "troll_attack_vertical",
+        "JUNTOS PARA SIEMPRE": "troll_together",
+    }
     EFFECTS = (
         ("SUELO DE MIEL", "TE PEGA AL SUELO; SALTO -20%"),
         ("TERREMOTO", "BAJA UN NIVEL Y TIEMBLA LA PANTALLA"),
@@ -85,6 +103,7 @@ class TrollPowerUp(PowerUp):
         super().__init__(x, y)
         self.name, self.description = self.EFFECTS[
             pyxel.rndi(0, len(self.EFFECTS) - 1)]
+        self.kind = self.ICONS[self.name]
 
     def apply(self, targets, scene, user):
         duration = config.TROLL_DURATION_SECONDS * config.FPS
