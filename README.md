@@ -16,19 +16,19 @@ Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrer
 La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
 Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
 
-| Jugador | Mover | Saltar | Bajar | Dash | Escudo | Usar power-up |
-|---------|-------|--------|-------|------|--------|---------------|
-| P1 | A / D | W | S | Q | E | F |
-| P2 | J / L | I | K | U | O | H |
-| P3 | Flechas ← → | ↑ | ↓ | - | Shift der. | ENTER |
+| Jugador | Mover | Saltar | Bajar | Dash | Usar Boost | Usar Troll |
+|---------|-------|--------|-------|------|------------|------------|
+| P1 | A / D | W | S | Q | F | E |
+| P2 | J / L | I | K | U | H | O |
+| P3 | Flechas ← → | ↑ | ↓ | - | ENTER | Shift der. |
 
 - **Menu:** W/S o flechas + ENTER. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
 - **Seleccion de jugadores:** flechas izquierda/derecha eligen 1, 2 o 3; ENTER confirma.
 - **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas. Si todos pierden sus vidas aparece GAME OVER.
 - **Fin:** ENTER / R jugar de nuevo, M menu.
-- **Power-ups:** cada jugador tiene un solo espacio, visible junto a las vidas y la puntuacion. Recoge uno y usa F/H/ENTER para consumirlo y ver su nombre y descripcion; por ahora no tienen efecto en la partida. Aparece uno al iniciar cada ronda y luego cada 10 segundos, en una plataforma elegida al azar.
+- **Power-ups:** cada jugador tiene dos espacios independientes (Boost y Troll), visibles junto a las vidas y la puntuacion. Boost mejora durante 8 segundos al jugador que lo usa; Troll perjudica durante 6 segundos al resto. Los efectos posibles son aumento de velocidad o salto, y ralentizacion o bloqueo del salto. Aparece uno al iniciar cada ronda y luego cada 10 segundos, en una plataforma aleatoria. Un espacio ocupado no impide recoger el otro tipo.
 - **Puntos:** +50 por cada piso nuevo, +1000 y bonus de tiempo al escapar, -100 al ser golpeado.
-- El escudo bloquea **un** golpe. Bajar (S/K/↓) atraviesa las plataformas finas. En una escalera, salto sube y bajar baja; izquierda/derecha la suelta.
+- Bajar (S/K/↓) atraviesa las plataformas finas. En una escalera, salto sube y bajar baja; izquierda/derecha la suelta.
 
 ## Cumplimiento de las reglas de la jam
 | Requisito | Donde |
@@ -54,7 +54,7 @@ tools/export_pyxres.py   exporta los recursos a un .pyxres editable con `pyxel e
 ```
 
 ## Power-ups: tipos y aparición
-Los tipos instanciables (`EnergyPowerUp`, `HeartPowerUp` y `ZapPowerUp`) y sus metadatos están en `entities/powerup.py`, separados de los niveles. `GameScene` elige uno al azar y lo genera al iniciar cada ronda y cada 10 segundos sobre una plataforma. Cada jugador puede llevar solo uno; usarlo lo consume y muestra su descripción. Los efectos están intencionadamente desactivados por ahora.
+`BoostPowerUp` y `TrollPowerUp` están definidos en `entities/powerup.py`, separados de los niveles. Cada instancia elige un efecto temporal de su categoría. Boost solo afecta a quien lo usa; Troll afecta a los demás jugadores activos. Cada jugador tiene un espacio independiente por categoría. `GameScene` genera un power-up al iniciar cada ronda y cada 10 segundos sobre una plataforma.
 
 ## Equipo
 Rellenad aqui los nombres y roles (programacion, arte, sonido, niveles, lore).

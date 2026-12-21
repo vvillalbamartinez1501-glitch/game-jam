@@ -4,9 +4,9 @@ import ui
 from assets import sprites, audio
 
 CONTROLS = [
-    "A/D MOVER W SALTAR S BAJAR Q DASH E ESC. F USAR",
-    "J/L MOVER I SALTAR K BAJAR U DASH O ESC. H USAR",
-    "FLECHAS M/S/B - DASH SHIFT ESC. ENTER USAR",
+    "A/D MOV W SALT S BAJ Q DASH F BOOST E TROLL",
+    "J/L MOV I SALT K BAJ U DASH H BOOST O TROLL",
+    "FLECHAS MOV - DASH ENTER BOOST RSHIFT TROLL",
 ]
 
 
@@ -32,18 +32,18 @@ class InstructionsScene:
             sprites.draw_player(8, y - 3, "idle", config.PLAYER_COLORS[i])
             ui.text(24, y, "P" + str(i + 1), config.PLAYER_COLORS[i])
             ui.text(40, y, line, 7)
-        ui.text(8, 92, "POWER-UPS: UN SLOT POR JUGADOR", 10)
+        ui.text(8, 92, "BOOST Y TROLL: UN SLOT INDEPENDIENTE", 10)
         legend = [
-            ("energy", "ENERGIA: RECARGA EL DASH"),
-            ("heart", "CORAZON: RECUPERA UNA VIDA"),
-            ("zap", "RAYO: ATURDE A LOS RIVALES"),
+            ("boost", "BOOST: TE MEJORA A TI"),
+            ("troll", "TROLL: PERJUDICA A LOS RIVALES"),
         ]
         for i, (kind, desc) in enumerate(legend):
-            y = 104 + i * 12
+            y = 103 + i * 12
             pyxel.rect(9, y, 9, 9, 0)
             sprites.draw_item(8, y - 1, kind)
             ui.text(24, y + 1, desc, 7)
-        sprites.draw_guard(8, 141, 0)
-        ui.text(24, 143, "GUARDIA: -1 VIDA Y -100 PTS", 8)
-        ui.text(8, 157, "EFECTOS INACTIVOS; APARECEN CADA 10 S.", 12)
+        ui.text(8, 131, "BOOST: F/H/ENTER   TROLL: E/O/RSHIFT", 10)
+        sprites.draw_guard(8, 143, 0)
+        ui.text(24, 145, "GUARDIA: -1 VIDA Y -100 PTS", 8)
+        ui.text(8, 157, "EFECTOS TEMPORALES; APARECEN CADA 10 S.", 12)
         ui.text_c(169, "P PAUSA   ENTER / ESC VOLVER", 6)

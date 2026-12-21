@@ -52,20 +52,16 @@ GUARD_FRAMES = [
 GUARD_UV = [(0, 16), (10, 16)]
 
 ITEM_FRAMES = {
-    "energy": [
+    "boost": [
         "aaaaaaaaa", "a000aa00a", "a00aa000a", "a0aaaaa0a", "a000aa00a",
         "a00aa000a", "a0a00000a", "a0000000a", "aaaaaaaaa",
     ],
-    "heart": [
-        "888888888", "800000008", "808808808", "808888808", "800888008",
-        "800080008", "800000008", "800000008", "888888888",
-    ],
-    "zap": [
+    "troll": [
         "ccccccccc", "c000c000c", "c0c0c0c0c", "c00ccc00c", "c0ccccc0c",
         "c00ccc00c", "c0c0c0c0c", "c000c000c", "ccccccccc",
     ],
 }
-ITEM_UV = {"energy": (0, 32), "heart": (9, 32), "zap": (18, 32)}
+ITEM_UV = {"boost": (0, 32), "troll": (9, 32)}
 ITEM_SIZE = 9
 
 BRICK_UV = (0, 48)      # 16x16

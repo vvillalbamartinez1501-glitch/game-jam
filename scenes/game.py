@@ -3,7 +3,7 @@ import config
 import ui
 from assets import audio, sprites
 from core import hiscore
-from entities.player import HIT, BLOCKED, DASH_COOLDOWN, SHIELD_COOLDOWN
+from entities.player import HIT, DASH_COOLDOWN
 from entities.enemy import Guard
 from entities.powerup import PowerUp, create_random_powerup
 
@@ -116,8 +116,10 @@ class GameScene:
         for player in self.players:
             if not player.active:
                 continue
-            if pyxel.btnp(player.powerup_key):
-                self.use_powerup(player)
+            if pyxel.btnp(player.boost_key):
+                self.use_powerup(player, "boost")
+            if pyxel.btnp(player.troll_key):
+                self.use_powerup(player, "troll")
             player.update(self.platforms, self.ladders)
             if player.dash_timer and pyxel.frame_count % 2 == 0:
                 self.particles.append([player.x + 4, player.y + 7, -player.facing * 0.6, 0.0, 10, player.color])
@@ -131,9 +133,6 @@ class GameScene:
                         self.shake = 8
                         audio.play("hit")
                         self.popup(player.x, player.y - 4, "-100", 8)
-                    elif result == BLOCKED:
-                        self.burst(player.x + 4, player.y + 6, 12)
-                        audio.play("shield")
                     if result:
                         break
             if not player.active:
@@ -165,19 +164,22 @@ class GameScene:
                 audio.play("level")
 
     def collect(self, item, player):
-        if player.powerup is not None or item not in self.powerups:
+        if player.powerup_slots[item.category] is not None or item not in self.powerups:
             return
-        player.powerup = item
+        player.powerup_slots[item.category] = item
         self.powerups.remove(item)
         audio.play("pickup")
         self.burst(item.x + 4, item.y + 4, 10)
 
-    def use_powerup(self, player):
-        powerup = player.powerup
+    def use_powerup(self, player, category):
+        powerup = player.powerup_slots[category]
         if powerup is None:
             return
-        player.powerup = None
-        powerup.use(player)
+        player.powerup_slots[category] = None
+        targets = ([player] if category == "boost" else
+                   [target for target in self.players
+                    if target is not player and target.active])
+        powerup.apply(targets)
         self.powerup_notice = (
             "JUGADOR P" + str(player.index) + " USA " + powerup.name,
             powerup.description,
@@ -282,14 +284,22 @@ class GameScene:
             pyxel.rect(x, 169, 72, 10, 0)
             pyxel.text(x + 2, 170, "P" + str(p.index), p.color)
             for h in range(config.START_LIVES):
-                sprites.draw_heart(x + 14 + h * 6, 170, h < p.lives)
-            pyxel.text(x + 36, 170, str(p.score), 7)
-            if p.powerup is not None:
-                p.powerup.draw_icon(x + 60, 169)
+                sprites.draw_heart(x + 12 + h * 6, 170, h < p.lives)
+            pyxel.text(x + 31, 170, str(p.score), 7)
+            for index, category in enumerate(("boost", "troll")):
+                item_x = x + 53 + index * 10
+                item = p.powerup_slots[category]
+                pyxel.rectb(item_x, 169, 9, 9, 10 if item else 5)
+                if item is not None:
+                    item.draw_icon(item_x, 169)
             dash = 1 - p.cooldown_dash / DASH_COOLDOWN
-            shield = 1 - p.cooldown_shield / SHIELD_COOLDOWN
             pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
-            pyxel.rect(x + 38, 177, int(30 * shield), 1, 12 if shield >= 1 else 5)
+            boost_effect = max(p.boost_speed_timer, p.boost_jump_timer)
+            troll_effect = max(p.troll_slow_timer, p.troll_no_jump_timer)
+            boost_ratio = boost_effect / (config.BOOST_DURATION_SECONDS * config.FPS)
+            troll_ratio = troll_effect / (config.TROLL_DURATION_SECONDS * config.FPS)
+            effect_ratio = min(1.0, max(boost_ratio, troll_ratio))
+            pyxel.rect(x + 38, 177, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
 
     def draw_countdown(self):
         ui.big_text_c(46, "RONDA " + str(self.round), 3, (7, 12), shadow=2)

@@ -3,9 +3,8 @@ import pyxel
 import config
 from assets import sprites, audio
 
-NONE, HIT, BLOCKED = 0, 1, 2
+NONE, HIT = 0, 1
 DASH_COOLDOWN = 105
-SHIELD_COOLDOWN = 240
 
 
 class Player:
@@ -18,8 +17,9 @@ class Player:
         self.spawn_y = float(y)
         self.color = config.PLAYER_COLORS[index - 1]
         controls = config.PLAYER_CONTROLS[index - 1]
-        self.controls = controls[:6]
-        self.powerup_key = controls[6]
+        self.controls = controls[:5]
+        self.boost_key = controls[5]
+        self.troll_key = controls[6]
         self.reset(full=True)
 
     def reset(self, full=False):
@@ -30,17 +30,19 @@ class Player:
         self.active = True
         self.invuln = 0
         self.dash_timer = 0
-        self.shield_timer = 0
         self.stun_timer = 0
         self.cooldown_dash = 0
-        self.cooldown_shield = 0
         self.drop = 0
         self.ground_y = None
         self.ground_solid = True
         self.level = 0
         self.anim = 0
         self.ladder = None
-        self.powerup = None
+        self.powerup_slots = {"boost": None, "troll": None}
+        self.boost_speed_timer = 0
+        self.boost_jump_timer = 0
+        self.troll_slow_timer = 0
+        self.troll_no_jump_timer = 0
         if full:
             self.score = 0
             self.lives = config.START_LIVES
@@ -53,12 +55,17 @@ class Player:
     def update(self, platforms, ladders=()):
         if not self.active:
             return
-        left, right, jump, down, dash, shield = self.controls
-        for name in ("invuln", "dash_timer", "shield_timer", "stun_timer",
-                     "cooldown_dash", "cooldown_shield", "drop"):
+        left, right, jump, down, dash = self.controls
+        for name in ("invuln", "dash_timer", "stun_timer", "cooldown_dash", "drop",
+                     "boost_speed_timer", "boost_jump_timer",
+                     "troll_slow_timer", "troll_no_jump_timer"):
             value = getattr(self, name)
             if value:
                 setattr(self, name, value - 1)
+
+        speed_multiplier = (1.5 if self.boost_speed_timer else 1.0)
+        if self.troll_slow_timer:
+            speed_multiplier *= 0.6
 
         if self.stun_timer == 0:
             direction = int(pyxel.btn(right)) - int(pyxel.btn(left))
@@ -70,7 +77,8 @@ class Player:
                 self.cooldown_dash = DASH_COOLDOWN
                 audio.play("dash")
             # El dash empuja siempre hacia donde mira, aunque sueltes la tecla.
-            self.vx = self.facing * 3.2 if self.dash_timer else direction * 1.55
+            self.vx = (self.facing * 3.2 if self.dash_timer else direction * 1.55)
+            self.vx *= speed_multiplier
             lad = self.find_ladder(ladders)
             if self.ladder is None and lad and (pyxel.btn(jump) or pyxel.btn(down)):
                 self.ladder = lad                     # agarra la escalera
@@ -78,18 +86,14 @@ class Player:
                 self.vx = self.vy = 0.0
                 self.drop = 10
             if self.ladder is not None:
-                self.climb(direction)
+                self.climb(direction, speed_multiplier)
                 return
-            if pyxel.btnp(jump) and self.on_ground:
-                self.vy = -4.7
+            if pyxel.btnp(jump) and self.on_ground and not self.troll_no_jump_timer:
+                self.vy = -5.8 if self.boost_jump_timer else -4.7
                 self.on_ground = False
                 audio.play("jump")
             if pyxel.btnp(down) and self.on_ground and not self.ground_solid:
                 self.drop = 10   # atraviesa la plataforma hacia abajo
-            if pyxel.btnp(shield) and self.cooldown_shield == 0:
-                self.shield_timer = 100
-                self.cooldown_shield = SHIELD_COOLDOWN
-                audio.play("shield")
         else:
             self.vx *= 0.85
 
@@ -123,21 +127,21 @@ class Player:
                 return lad
         return None
 
-    def climb(self, direction):
+    def climb(self, direction, speed_multiplier):
         """Sube con la tecla de salto, baja con la de bajar; izquierda/derecha la suelta."""
-        left, right, jump, down, dash, shield = self.controls
+        jump, down = self.controls[2:4]
         lad = self.ladder
         if direction:
             self.ladder = None
-            self.vx = direction * 1.55
+            self.vx = direction * 1.55 * speed_multiplier
             self.vy = 0.0
             self.drop = 0
             return
-        move = int(pyxel.btn(down)) - int(pyxel.btn(jump))
+        move = int(pyxel.btn(down)) - int(pyxel.btn(jump) and not self.troll_no_jump_timer)
         self.vy = 0.0
         if move:
             self.anim += 1
-        self.y += move * 1.4
+        self.y += move * 1.4 * speed_multiplier
         feet = self.y + self.HEIGHT
         if feet <= lad["y0"] or feet >= lad["y1"]:
             top = feet <= lad["y0"]
@@ -151,14 +155,9 @@ class Player:
             self.on_ground = False
 
     def take_hit(self, force=False):
-        """Devuelve HIT, BLOCKED (el escudo absorbe el golpe) o NONE."""
-        if not force:
-            if self.invuln:
-                return NONE
-            if self.shield_timer:
-                self.shield_timer = 0
-                self.invuln = 25
-                return BLOCKED
+        """Devuelve HIT o NONE."""
+        if not force and self.invuln:
+            return NONE
         self.lives -= 1
         self.invuln = 75
         self.x, self.y = self.spawn_x, self.spawn_y
@@ -185,8 +184,6 @@ class Player:
             return
         x, y = int(self.x), int(self.y)
         sprites.draw_player(x, y, self.frame_name(), self.color, self.facing < 0, self.index)
-        if self.shield_timer:
-            pyxel.circb(x + 4, y + 6, 9, 12 if pyxel.frame_count % 4 < 2 else 7)
         if self.stun_timer:
             for k in range(3):
                 a = pyxel.frame_count * 0.25 + k * 2.1
