@@ -15,6 +15,7 @@ python main.py
 Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrera competitiva hacia la puerta **EXIT** del tejado.
 La partida son **3 rondas**; los puntos se acumulan y gana quien mas tenga al final.
 Cada ronda es mas dura: mas guardias, mas rapidos y menos tiempo.
+La ronda 2 cambia al escenario **Neon Club**: hay que subir desde la plataforma inicial mientras dos bartenders lanzan hielos y vasos de bebidas que ruedan por los pisos y caen por los bordes. En este nivel, los power-ups aparecen en las plataformas inferiores.
 
 | Jugador | Mover | Saltar | Bajar | Dash | Usar Boost | Usar Troll |
 |---------|-------|--------|-------|------|------------|------------|

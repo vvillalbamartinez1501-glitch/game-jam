@@ -137,6 +137,33 @@ def draw_guard(x, y, frame, flip=False):
     pyxel.blt(x, y, 0, u, v, -GUARD_W if flip else GUARD_W, GUARD_H, 0)
 
 
+def draw_bartender(x, y):
+    """Bartender pixelado en la cabina superior de la discoteca."""
+    pyxel.rect(x + 2, y + 2, 10, 7, 9)
+    pyxel.rect(x + 3, y, 8, 3, 7)
+    pyxel.rect(x + 4, y + 4, 2, 2, 0)
+    pyxel.rect(x + 8, y + 4, 2, 2, 0)
+    pyxel.rect(x + 1, y + 9, 12, 4, 12)
+    pyxel.rect(x, y + 13, 14, 2, 7)
+    pyxel.rect(x + 11, y + 8, 5, 2, 6)
+
+
+def draw_ice_cube(x, y, spin=0):
+    """Cubo brillante con una pequeña marca que gira mientras rueda."""
+    pyxel.rect(x, y + 1, 6, 5, 12)
+    pyxel.rect(x + 1, y, 4, 6, 7)
+    pyxel.rect(x + 1, y + 1, 2, 2, 6)
+    pyxel.pset(x + 2 + ((spin // 5) % 3), y + 4, 12)
+
+
+def draw_drink(x, y, color, spin=0):
+    # Vaso pixelado con bebida de color; se inclina visualmente al rodar.
+    pyxel.rect(x + 1, y, 5, 1, 7)
+    pyxel.rect(x + 1, y + 1, 5, 4, color)
+    pyxel.line(x + 1, y + 5, x + 5, y + 5, 7)
+    pyxel.line(x + 2 + ((spin // 5) % 3), y, x + 4, y - 2, 10)
+
+
 def draw_item(x, y, kind):
     u, v = ITEM_UV[kind]
     pyxel.blt(x, y, 0, u, v, ITEM_SIZE, ITEM_SIZE, 0)
