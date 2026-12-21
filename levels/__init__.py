@@ -1,10 +1,10 @@
 """Registro de niveles. Cada nivel es un diccionario de datos (ver levels/patio.py)."""
 import copy
-from levels import patio, bloque, torre, nido
+from levels import patio, bloque, torre, nido, neon_club
 
 # Orden de los niveles. La ronda 1 usa el primero, la 2 el segundo...
 # Si hay menos niveles que rondas, se vuelve a empezar por el primero.
-LEVELS = [patio.LEVEL, bloque.LEVEL, torre.LEVEL, nido.LEVEL]
+LEVELS = [patio.LEVEL, bloque.LEVEL, torre.LEVEL, nido.LEVEL, neon_club.LEVEL]
 
 LADDER_WIDTH = 9   # ancho por defecto de la zona de subida de una escalera
 

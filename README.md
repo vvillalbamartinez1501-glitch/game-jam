@@ -13,8 +13,8 @@ python main.py
 
 ## Como se juega
 Elige 1, 2 o 3 participantes antes de empezar. Los presos se fugan en una carrera competitiva hacia la puerta **EXIT** del tejado.
-La partida son **4 rondas**, cada una en un nivel distinto: Patio de prision, Bloque de maxima, Torre nocturna y Nido de aranas. Los puntos se acumulan y gana quien mas tenga al final.
-Cada ronda es mas dura: enemigos mas rapidos y menos tiempo. En el Nido de aranas patrullan aranas en vez de guardias. Las rampas se recorren andando y unen pisos. La partida se muestra a pantalla completa en formato panoramico, con los niveles centrados y los sprites al mismo tamano.
+La partida son **5 rondas**, cada una en un nivel distinto: Patio de prision, Bloque de maxima, Torre nocturna, Nido de aranas y Neon Club. Los puntos se acumulan y gana quien mas tenga al final.
+Cada ronda es mas dura: enemigos mas rapidos y menos tiempo. En el Nido de aranas patrullan aranas; en Neon Club los bartenders lanzan hielos y vasos que ruedan por las plataformas. Las rampas se recorren andando y unen pisos. La partida se muestra a pantalla completa en formato panoramico, con los niveles centrados y los sprites al mismo tamano.
 
 | Jugador | Mover | Saltar | Bajar | Dash / Boost | Usar Troll |
 |---------|-------|--------|-------|--------------|------------|
@@ -22,7 +22,7 @@ Cada ronda es mas dura: enemigos mas rapidos y menos tiempo. En el Nido de arana
 | P2 | J / L | I | K | U | O |
 | P3 | Flechas ← → | ↑ | ↓ | - | Shift der. |
 
-- **Menu:** W/S o flechas + ENTER. ELEGIR NIVEL permite empezar la partida en cualquiera de los 4 niveles. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
+- **Menu:** W/S o flechas + ENTER. ELEGIR NIVEL permite empezar la partida en cualquiera de los 5 niveles. `H` historia, `I` controles. SALIR pide confirmacion: `Y` confirma y `N`/ESC cancela.
 - **Seleccion de jugadores:** flechas izquierda/derecha eligen 1, 2 o 3; ENTER confirma.
 - **Partida:** `P` pausa (ESC en pausa vuelve al menu). ENTER avanza entre rondas. Si todos pierden sus vidas aparece GAME OVER.
 - **Fin:** ENTER / R jugar de nuevo (con el mismo numero de jugadores), M menu. Si hay empate a puntos gana quien haya escapado mas veces.

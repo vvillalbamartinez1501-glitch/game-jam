@@ -7,7 +7,7 @@ FPS = 30
 TITLE = "PRISON BREAKDOWN"
 
 # Partida arcade: varias rondas, cada una mas dificil.
-MAX_ROUNDS = 4           # un nivel distinto por ronda (ver levels/)
+MAX_ROUNDS = 5           # un nivel distinto por ronda (ver levels/)
 ROUND_SECONDS = 60       # duracion de la ronda 1
 ROUND_TIME_STEP = 5      # segundos que se restan en cada ronda siguiente
 START_LIVES = 3

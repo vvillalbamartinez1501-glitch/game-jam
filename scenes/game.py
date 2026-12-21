@@ -5,6 +5,7 @@ from assets import audio, sprites
 from core import hiscore
 from entities.player import HIT, SHIELDED, DASH_COOLDOWN
 from entities.enemy import ENEMY_TYPES
+from entities.ice_cube import IceCube
 from entities.powerup import PowerUp, create_random_powerup
 import levels
 
@@ -39,6 +40,7 @@ class GameScene:
         self.offset_x = (config.WIDTH - 320) // 2
         self.offset_y = (config.HEIGHT - 240) // 2
         self.level = levels.get_level(self.round)
+        self.is_neon_club = self.level.get("theme") == "neon_club"
         for platform in self.level["platforms"]:
             platform["x"] += self.offset_x
             platform["y"] += self.offset_y
@@ -74,6 +76,10 @@ class GameScene:
         self.powerups = []
         self.powerup_spawn_timer = 0
         self.spawn_powerup()
+        self.ice_cubes = []
+        self.ice_spawn_timer = 45 if self.is_neon_club else 0
+        self.drinks = []
+        self.drink_spawn_timer = 80 if self.is_neon_club else 0
 
     # ------------------------------------------------------------ logica
     def update(self):
@@ -118,6 +124,19 @@ class GameScene:
 
         for guard in self.guards:
             guard.update(self.difficulty, self.players)
+        if self.is_neon_club:
+            self.ice_spawn_timer += 1
+            if self.ice_spawn_timer >= 2 * config.FPS:
+                self.throw_ice()
+                self.ice_spawn_timer = 0
+            self.drink_spawn_timer += 1
+            if self.drink_spawn_timer >= int(2.4 * config.FPS):
+                self.throw_drink()
+                self.drink_spawn_timer = 0
+            for hazard in self.ice_cubes + self.drinks:
+                hazard.update(self.platforms)
+            self.ice_cubes = [hazard for hazard in self.ice_cubes if hazard.active]
+            self.drinks = [hazard for hazard in self.drinks if hazard.active]
         for item in self.powerups:
             item.update()
 
@@ -132,7 +151,7 @@ class GameScene:
             if player.dash_timer and pyxel.frame_count % 2 == 0:
                 self.particles.append([player.x + 4, player.y + 7, -player.facing * 0.6, 0.0, 10, player.color])
             self.check_level(player)
-            for guard in self.guards:
+            for guard in self.guards + self.ice_cubes + self.drinks:
                 if guard.hits(player):
                     result = player.take_hit()
                     if result == HIT:
@@ -364,11 +383,33 @@ class GameScene:
 
     def spawn_powerup(self):
         platforms = [platform for platform in self.platforms
-                     if platform["w"] >= PowerUp.SIZE and not platform.get("slope")]
+                     if not platform.get("slope")
+                     and platform["w"] >= PowerUp.SIZE
+                     and (not self.is_neon_club
+                          or self.level["floor_index"].get(platform["y"], 0) <= 2)]
         platform = platforms[pyxel.rndi(0, len(platforms) - 1)]
         x = pyxel.rndi(platform["x"], platform["x"] + platform["w"] - PowerUp.SIZE)
         y = platform["y"] - PowerUp.SIZE
         self.powerups.append(create_random_powerup(x, y))
+
+    def throw_ice(self):
+        center = self.exit["x"] + self.exit["w"] // 2
+        lane = pyxel.rndi(0, 2)
+        velocity = (-1.6, 0.0, 0.9)[lane]
+        self.ice_cubes.append(IceCube(center - 4, self.offset_y + 30, velocity))
+
+    def throw_drink(self):
+        start_x = self.exit["x"] + self.exit["w"] // 2 + 14
+        start_y = self.offset_y + 30
+        target = self.platforms[pyxel.rndi(0, len(self.platforms) - 1)]
+        target_x = pyxel.rndi(target["x"] + 3, target["x"] + target["w"] - 3)
+        delta_y = max(1, target["y"] - start_y)
+        gravity, initial_vy = 0.24, -0.8
+        flight = (-initial_vy + (initial_vy ** 2 + 2 * gravity * delta_y) ** 0.5) / gravity
+        velocity = max(-3.2, min(3.2, (target_x - start_x) / flight))
+        colors = (8, 9, 10, 11, 12, 14)
+        color = colors[pyxel.rndi(0, len(colors) - 1)]
+        self.drinks.append(IceCube(start_x, start_y, velocity, kind="drink", color=color, initial_vy=initial_vy))
 
     def finish(self, winner, reason, bonus=0):
         self.state = "end"
@@ -453,6 +494,25 @@ class GameScene:
                 pyxel.circ(x, y, 2, 8)
                 pyxel.pset(x + 1, y, 7)
             pyxel.rect(0, brick_top, config.WIDTH, 2, 5)
+        elif theme == "neon_club":
+            pyxel.cls(0)
+            club_top = self.offset_y + 12
+            club_bottom = self.offset_y + 56
+            pyxel.rect(0, club_top, config.WIDTH, club_bottom - club_top, 1)
+            for i, x in enumerate(range(32, config.WIDTH, 96)):
+                color = (8, 10, 12, 14)[(i + pyxel.frame_count // 12) % 4]
+                pyxel.line(
+                    x, club_top + 4,
+                    x + ((pyxel.frame_count // 5 + i * 19) % 70) - 35,
+                    club_bottom - 2, color,
+                )
+                pyxel.circ(x, club_top + 4, 3, color)
+            center = self.exit["x"] + self.exit["w"] // 2
+            pyxel.rect(center - 42, club_top - 10, 84, 7, 5)
+            pyxel.rectb(center - 42, club_top - 10, 84, 7, 10)
+            pyxel.text(center - 28, club_top - 9, "NEON CLUB", 10)
+            sprites.draw_bartender(center - 34, self.offset_y + 22)
+            sprites.draw_bartender(center + 20, self.offset_y + 22)
         elif theme == "torre":
             # Torre exterior: cielo nocturno, ventanas y silueta de torres.
             pyxel.cls(1)
@@ -537,7 +597,8 @@ class GameScene:
 
     def draw_hud(self):
         pyxel.rect(0, 0, config.WIDTH, 11, 0)
-        pyxel.text(4, 3, "RONDA " + str(self.round) + "/" + str(self.match.max_rounds), 7)
+        stage_name = "NEON CLUB" if self.is_neon_club else "RONDA " + str(self.round)
+        pyxel.text(4, 3, stage_name + " " + str(self.round) + "/" + str(self.match.max_rounds), 7)
         best = max([self.best] + [p.score for p in self.players])
         ui.text_c(3, "HI " + str(best).zfill(5), 12)
         secs = max(0, self.timer // config.FPS)
@@ -576,10 +637,10 @@ class GameScene:
             pyxel.rect(x + 48, hud_y + 9, int(30 * effect_ratio), 1, 12 if effect_ratio else 5)
 
     def draw_countdown(self):
-        nest = self.level.get("theme") == "nido"
-        title = self.level["name"] if nest else "NIVEL " + str(self.round)
+        named_level = self.level.get("theme") in ("nido", "neon_club")
+        title = self.level["name"] if named_level else "NIVEL " + str(self.round)
         ui.big_text_c(self.offset_y + 46, title, 3, (7, 12), shadow=2)
-        if not nest:
+        if not named_level:
             ui.text_c(self.offset_y + 70, self.level["name"], 10)
         if self.count < 90:
             ui.big_text_c(self.offset_y + 80, str(3 - self.count // 30), 5, (10, 9, 8), shadow=2)
@@ -614,6 +675,8 @@ class GameScene:
             item.draw()
         for guard in self.guards:
             guard.draw()
+        for hazard in self.ice_cubes + self.drinks:
+            hazard.draw()
         for player in self.players:
             player.draw()
         self.draw_attack_effect()
