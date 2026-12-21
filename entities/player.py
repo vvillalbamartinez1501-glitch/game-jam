@@ -42,11 +42,13 @@ class Player:
         self.boost_speed_timer = 0
         self.boost_jump_timer = 0
         self.boost_threat_timer = 0
+        self.boost_ghost_timer = 0
         self.boost_shield = False
         self.troll_slow_timer = 0
         self.troll_honey_timer = 0
         self.troll_jump_weak_timer = 0
         self.troll_invert_timer = 0
+        self.checkpoint = None
         if full:
             self.score = 0
             self.lives = config.START_LIVES
@@ -62,6 +64,7 @@ class Player:
         left, right, jump, down, dash = self.controls
         for name in ("invuln", "dash_timer", "stun_timer", "cooldown_dash", "drop",
                      "boost_speed_timer", "boost_jump_timer", "boost_threat_timer",
+                     "boost_ghost_timer",
                      "troll_slow_timer", "troll_honey_timer",
                      "troll_jump_weak_timer", "troll_invert_timer"):
             value = getattr(self, name)
@@ -113,12 +116,21 @@ class Player:
             self.vx *= 0.85
 
         self.vy = min(self.vy + 0.22, 4.2)
+        old_top = self.y
         old_bottom = self.y + self.HEIGHT
         self.x += self.vx
         self.x = max(0, min(config.WIDTH - self.WIDTH, self.x))
 
         self.y += self.vy
         self.on_ground = False
+        if self.vy < 0 and not self.boost_ghost_timer:
+            for p in platforms:
+                platform_bottom = p["y"] + p.get("h", 6)
+                if (old_top >= platform_bottom and self.y <= platform_bottom
+                        and self.x + self.WIDTH > p["x"] and self.x < p["x"] + p["w"]):
+                    self.y = platform_bottom
+                    self.vy = 0
+                    break
         if self.vy >= 0:
             for p in platforms:
                 if self.drop and not p.get("solid"):
@@ -170,20 +182,22 @@ class Player:
             self.on_ground = False
 
     def take_hit(self, force=False):
-        """Devuelve HIT o NONE."""
+        """Devuelve HIT, SHIELDED o NONE."""
         if not force and self.invuln:
             return NONE
         if self.boost_shield:
             self.boost_shield = False
             self.invuln = max(self.invuln, 20)
-            self.x, self.y = self.spawn_x, self.spawn_y
             self.vx = self.vy = 0
             self.dash_timer = 0
             self.ladder = None
+            if force:
+                self.x, self.y = self.checkpoint or (self.spawn_x, self.spawn_y)
             return SHIELDED
         self.lives -= 1
         self.invuln = 75
-        self.x, self.y = self.spawn_x, self.spawn_y
+        self.x, self.y = self.checkpoint or (self.spawn_x, self.spawn_y)
+        self.checkpoint = None
         self.vx = self.vy = 0
         self.dash_timer = 0
         self.ladder = None
@@ -209,6 +223,8 @@ class Player:
         sprites.draw_player(x, y, self.frame_name(), self.color, self.facing < 0, self.index)
         if self.boost_shield:
             pyxel.circb(x + self.WIDTH // 2, y + self.HEIGHT // 2, 8, 10)
+        if self.boost_ghost_timer:
+            pyxel.circb(x + self.WIDTH // 2, y + self.HEIGHT // 2, 7, 12)
         if self.stun_timer:
             for k in range(3):
                 a = pyxel.frame_count * 0.25 + k * 2.1

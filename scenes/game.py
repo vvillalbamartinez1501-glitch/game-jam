@@ -31,6 +31,7 @@ class GameScene:
         self.best = hiscore.load()
         self.particles = []
         self.popups = []
+        self.attack_effect = None
         self.powerup_notice = None
         self.powerup_notice_timer = 0
         self.platforms = [
@@ -182,7 +183,7 @@ class GameScene:
         targets = ([player] if category == "boost" else
                    [target for target in self.players
                     if target is not player and target.active])
-        powerup.apply(targets, self)
+        powerup.apply(targets, self, player)
         self.powerup_notice = (
             "JUGADOR " + str(player.index) + " USA " + powerup.name,
             powerup.description,
@@ -196,6 +197,7 @@ class GameScene:
             "boost_speed_timer",
             "boost_jump_timer",
             "boost_threat_timer",
+            "boost_ghost_timer",
         )
         rivals = [
             rival for rival in self.players
@@ -253,6 +255,96 @@ class GameScene:
             player.ground_solid = bool(platform.get("solid"))
             player.level = target_level
         self.shake = max(self.shake, 12)
+
+    def teleport_to_exit_leader(self, player):
+        active = [target for target in self.players if target.active]
+        if not any(target is not player for target in active):
+            return "NO HAY OTRO JUGADOR ACTIVO"
+
+        def distance_to_exit(target):
+            dx = target.x + target.WIDTH / 2 - 120
+            dy = target.y + target.HEIGHT / 2 - 26
+            return dx * dx + dy * dy
+
+        nearest_distance = min(distance_to_exit(target) for target in active)
+        if distance_to_exit(player) <= nearest_distance:
+            return "YA ERES EL MAS CERCANO A LA SALIDA"
+        target = min(active, key=distance_to_exit)
+        player.x, player.y = target.x, target.y
+        player.vx = player.vy = 0
+        player.on_ground = target.on_ground
+        player.ground_y = target.ground_y
+        player.ground_solid = target.ground_solid
+        player.level = target.level
+        player.ladder = None
+        player.drop = 0
+        return "TE TELETRANSPORTAS AL JUGADOR " + str(target.index)
+
+    def teleport_nearest_to_farthest(self, players):
+        if len(players) < 2:
+            return "SE NECESITAN DOS RIVALES ACTIVOS"
+
+        def distance_to_exit(player):
+            dx = player.x + player.WIDTH / 2 - 120
+            dy = player.y + player.HEIGHT / 2 - 26
+            return dx * dx + dy * dy
+
+        nearest = min(players, key=distance_to_exit)
+        farthest = max(players, key=distance_to_exit)
+        if nearest is farthest:
+            farthest = max(
+                (player for player in players if player is not nearest),
+                key=distance_to_exit,
+            )
+        if (nearest.x, nearest.y) == (farthest.x, farthest.y):
+            return "YA ESTAN EN LA MISMA POSICION"
+        nearest.x, nearest.y = farthest.x, farthest.y
+        nearest.vx = nearest.vy = 0
+        nearest.on_ground = farthest.on_ground
+        nearest.ground_y = farthest.ground_y
+        nearest.ground_solid = farthest.ground_solid
+        nearest.level = farthest.level
+        nearest.ladder = None
+        nearest.drop = 0
+        return (
+            "JUGADOR " + str(nearest.index) + " VA CON EL " + str(farthest.index)
+        )
+
+    def create_checkpoint(self, player):
+        player.checkpoint = (player.x, player.y)
+        self.popup(player.x, player.y - 6, "CHECKPOINT", 10)
+
+    def attack_players(self, axis, owner, targets):
+        center_x = owner.x + owner.WIDTH / 2
+        center_y = owner.y + owner.HEIGHT / 2
+        for target in targets:
+            if not target.active:
+                continue
+            target_x = target.x + target.WIDTH / 2
+            target_y = target.y + target.HEIGHT / 2
+            hit = (
+                abs(target_y - center_y) <= 6 if axis == "horizontal"
+                else abs(target_x - center_x) <= 6
+            )
+            if not hit:
+                continue
+            result = target.take_hit()
+            if result == HIT:
+                target.score = max(0, target.score - 100)
+                self.burst(target.x + 4, target.y + 6, target.color)
+                self.popup(target.x, target.y - 4, "-100", 8)
+                audio.play("hit")
+            elif result == SHIELDED:
+                self.burst(target.x + 4, target.y + 6, 10)
+                self.popup(target.x, target.y - 4, "ESCUDO", 10)
+
+        self.attack_effect = {
+            "axis": axis,
+            "x": center_x,
+            "y": center_y,
+            "timer": 12,
+        }
+        self.shake = max(self.shake, 4)
 
     def spawn_powerup(self):
         platforms = [platform for platform in self.platforms
@@ -316,6 +408,10 @@ class GameScene:
             self.powerup_notice_timer -= 1
         if self.shake:
             self.shake -= 1
+        if self.attack_effect:
+            self.attack_effect["timer"] -= 1
+            if self.attack_effect["timer"] <= 0:
+                self.attack_effect = None
 
     # ------------------------------------------------------------ dibujo
     def draw_background(self):
@@ -340,6 +436,30 @@ class GameScene:
                 )
         for lad in self.ladders:
             sprites.draw_ladder(lad["x"], lad["y0"], lad["y1"])
+
+    def draw_checkpoints(self):
+        for player in self.players:
+            if player.checkpoint is None:
+                continue
+            x, y = player.checkpoint
+            pole_x = int(x + player.WIDTH // 2)
+            foot_y = int(y + player.HEIGHT)
+            pyxel.line(pole_x, foot_y, pole_x, foot_y - 20, 10)
+            pyxel.rect(pole_x + 1, foot_y - 20, 8, 5, player.color)
+
+    def draw_attack_effect(self):
+        if self.attack_effect is None:
+            return
+        effect = self.attack_effect
+        color = 8 if effect["axis"] == "horizontal" else 12
+        if effect["axis"] == "horizontal":
+            y = int(effect["y"])
+            for offset in (-4, 0, 4):
+                pyxel.line(0, y + offset, config.WIDTH - 1, y + offset, color)
+        else:
+            x = int(effect["x"])
+            for offset in (-4, 0, 4):
+                pyxel.line(x + offset, 0, x + offset, config.HEIGHT - 1, color)
 
     def draw_hud(self):
         pyxel.rect(0, 0, config.WIDTH, 11, 0)
@@ -368,6 +488,7 @@ class GameScene:
             pyxel.rect(x + 2, 177, int(30 * dash), 1, 10 if dash >= 1 else 5)
             boost_effect = max(
                 p.boost_speed_timer, p.boost_jump_timer, p.boost_threat_timer,
+                p.boost_ghost_timer,
                 config.BOOST_DURATION_SECONDS * config.FPS if p.boost_shield else 0,
             )
             troll_effect = max(
@@ -407,12 +528,14 @@ class GameScene:
         pyxel.camera(sx, sy)
         self.draw_background()
         self.draw_platforms()
+        self.draw_checkpoints()
         for item in self.powerups:
             item.draw()
         for guard in self.guards:
             guard.draw()
         for player in self.players:
             player.draw()
+        self.draw_attack_effect()
         for p in self.particles:
             pyxel.pset(int(p[0]), int(p[1]), p[5])
         for x, y, text, color, life in self.popups:

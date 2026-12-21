@@ -39,6 +39,9 @@ class BoostPowerUp(PowerUp):
         ("MANOS LARGAS", "ROBA EL BOOST A UN RIVAL"),
         ("AMENAZANTE", "LOS GUARDIAS TE EVITAN"),
         ("ESCUDO", "EL PROXIMO GOLPE NO QUITA VIDA"),
+        ("FANTASMON", "ATRAVIESA LAS PLATAFORMAS DESDE ABAJO"),
+        ("TELETRANSPORTE", "TE LLEVA AL RIVAL MAS CERCA DE LA SALIDA"),
+        ("SPAWNPOINT", "CREA UN PUNTO DE CONTROL DE UN USO"),
     )
 
     def __init__(self, x, y):
@@ -46,15 +49,22 @@ class BoostPowerUp(PowerUp):
         self.name, self.description = self.EFFECTS[
             pyxel.rndi(0, len(self.EFFECTS) - 1)]
 
-    def apply(self, targets, scene):
+    def apply(self, targets, scene, user):
         duration = config.BOOST_DURATION_SECONDS * config.FPS
         for target in targets:
             if self.name == "MANOS LARGAS":
                 self.description = scene.steal_boost(target)
             elif self.name == "AMENAZANTE":
                 target.boost_threat_timer = max(target.boost_threat_timer, duration)
-            else:
+            elif self.name == "ESCUDO":
                 target.boost_shield = True
+            elif self.name == "FANTASMON":
+                target.boost_ghost_timer = max(target.boost_ghost_timer, duration)
+            elif self.name == "TELETRANSPORTE":
+                self.description = scene.teleport_to_exit_leader(target)
+            else:
+                scene.create_checkpoint(user)
+                self.description = "PUNTO DE CONTROL CREADO"
 
 
 class TrollPowerUp(PowerUp):
@@ -66,6 +76,9 @@ class TrollPowerUp(PowerUp):
         ("TERREMOTO", "BAJA UN NIVEL Y TIEMBLA LA PANTALLA"),
         ("RAYO", "LOS RIVALES VAN 30% MAS LENTO"),
         ("AMBIZURDO", "INVIERTE IZQUIERDA Y DERECHA"),
+        ("ATAQUE HORIZONTAL", "LANZA FUEGO A LO ANCHO; QUITA UNA VIDA"),
+        ("ATAQUE VERTICAL", "LANZA HIELO EN VERTICAL; QUITA UNA VIDA"),
+        ("JUNTOS PARA SIEMPRE", "ACERCA AL MAS LEJANO AL MAS CERCANO"),
     )
 
     def __init__(self, x, y):
@@ -73,8 +86,17 @@ class TrollPowerUp(PowerUp):
         self.name, self.description = self.EFFECTS[
             pyxel.rndi(0, len(self.EFFECTS) - 1)]
 
-    def apply(self, targets, scene):
+    def apply(self, targets, scene, user):
         duration = config.TROLL_DURATION_SECONDS * config.FPS
+        if self.name == "ATAQUE HORIZONTAL":
+            scene.attack_players("horizontal", user, targets)
+            return
+        if self.name == "ATAQUE VERTICAL":
+            scene.attack_players("vertical", user, targets)
+            return
+        if self.name == "JUNTOS PARA SIEMPRE":
+            self.description = scene.teleport_nearest_to_farthest(targets)
+            return
         for target in targets:
             if self.name == "SUELO DE MIEL":
                 target.troll_honey_timer = max(target.troll_honey_timer, duration)

@@ -34,8 +34,8 @@ class InstructionsScene:
             ui.text(40, y, line, 7)
         ui.text(8, 92, "UN EFECTO ALEATORIO EN CADA PODER", 10)
         legend = [
-            ("boost", "BOOST: MANOS LARGAS / AMENAZANTE / ESCUDO"),
-            ("troll", "TROLL: MIEL / TERREMOTO / RAYO / AMBIZURDO"),
+            ("boost", "BOOST: 6 EFECTOS; INCLUYE TELEPORT Y CHECKPOINT"),
+            ("troll", "TROLL: 7 EFECTOS; INCLUYE ATAQUES Y TELEPORT"),
         ]
         for i, (kind, desc) in enumerate(legend):
             y = 103 + i * 12
