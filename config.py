@@ -1,8 +1,8 @@
 import pyxel
 
 
-WIDTH = 160
-HEIGHT = 144
+WIDTH = 240
+HEIGHT = 180
 FPS = 30
 TITLE = "PRISON BREAKDOWN"
 
@@ -33,15 +33,16 @@ PLAYER_CONTROLS = (
         (pyxel.KEY_KP_6, pyxel.KEY_RIGHT),
         (pyxel.KEY_KP_8, pyxel.KEY_UP),
         (pyxel.KEY_KP_5, pyxel.KEY_DOWN),
-        (pyxel.KEY_KP_7, pyxel.KEY_MINUS),
-        (pyxel.KEY_KP_9, pyxel.KEY_RSHIFT),
+        pyxel.KEY_MINUS,
+        pyxel.KEY_RSHIFT,
     ),
 )
 
 PLAYER_CONTROL_LABELS = (
-    "P1 WASD; PODER Q/E",
-    "P2 IJKL; PODER U/O",
-    "P3 NUMPAD 8456; PODER 7/9",
-    "ALT FLECHAS; PODER -/SHIFT DER.",
+    "P1: WASD | IMPULSO Q | ATAQUE E",
+    "P2: IJKL | IMPULSO U | ATAQUE O",
+    "P3: NUMPAD 8456 | IMPULSO - | ATAQUE SHIFT DER.",
 )
+
+PLAYER_COLORS = (COLORS["lime"], COLORS["cyan"], COLORS["pink"])
 

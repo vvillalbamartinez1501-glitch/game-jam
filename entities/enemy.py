@@ -14,8 +14,8 @@ class Enemy:
         self.width = 7
         self.height = 7
 
-    def update(self):
-        self.x += self.speed * self.direction
+    def update(self, difficulty=1.0):
+        self.x += self.speed * difficulty * self.direction
         if self.x <= self.min_x or self.x + self.width >= self.max_x:
             self.direction *= -1
 
