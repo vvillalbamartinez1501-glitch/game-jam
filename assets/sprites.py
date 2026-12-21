@@ -51,62 +51,73 @@ GUARD_FRAMES = [
 ]
 GUARD_UV = [(0, 16), (10, 16)]
 
+ITEM_SIZE = 9
+
+
+def _boxed_item(rows, frame_color):
+    if len(rows) != ITEM_SIZE - 2 or any(
+            len(row) != ITEM_SIZE - 2 for row in rows):
+        raise ValueError("El icono interior debe medir 7x7")
+    return ([frame_color * ITEM_SIZE]
+            + [frame_color + row + frame_color for row in rows]
+            + [frame_color * ITEM_SIZE])
+
+
 ITEM_FRAMES = {
-    "boost_steal": [
-        "000880000", "008990800", "089aaa980", "89aaaaa98", "089aaa980",
-        "008990800", "000880000", "000000000", "000000000",
-    ],
-    "boost_threat": [
-        "008888800", "089999980", "89a8a8a98", "89aaaaa98", "089a8a980",
-        "008a8a800", "000a0a000", "000000000", "000000000",
-    ],
-    "boost_shield": [
-        "000888000", "008999800", "089aaa980", "89aaaaa98", "89aaaaa98",
-        "089aaa980", "008aaa800", "000a9a000", "000080000",
-    ],
-    "boost_ghost": [
-        "008888800", "089999980", "89aaaaa98", "89a9aaa98", "89aaaaa98",
-        "89a9aaa98", "89aaaaa98", "089a9a980", "008000800",
-    ],
-    "boost_teleport": [
-        "000800000", "008900000", "089a88800", "89aaaaa98", "089a88800",
-        "008900000", "000800000", "000000000", "000000000",
-    ],
-    "boost_checkpoint": [
-        "088000000", "08a800000", "08aaa8000", "08a9a9800", "08aaa8000",
-        "08a800000", "088000000", "088888880", "000000000",
-    ],
-    "troll_honey": [
-        "000cc0000", "00c11c000", "0c1221c00", "c122221c0", "0c1221c00",
-        "00c11c000", "000cc0000", "000000000", "000000000",
-    ],
-    "troll_earthquake": [
-        "0000c0000", "00c0dc000", "0c0dddc00", "c0dd2dd2c", "0dc2d2dc0",
-        "00d2d2d00", "00cd2dc00", "00c000c00", "000000000",
-    ],
-    "troll_lightning": [
-        "0000c0000", "000cc0000", "00c2c0000", "0c22c0000", "0222c0000",
-        "0002c0000", "000cc0000", "000c00000", "000000000",
-    ],
-    "troll_invert": [
-        "000c00000", "00c2c0000", "0c222c000", "c22222c00", "002220000",
-        "002220000", "00c222c00", "000c2c000", "0000c0000",
-    ],
-    "troll_attack_horizontal": [
-        "000000000", "000c00000", "00c2c0000", "0c222c000", "c2222222c",
-        "0c222c000", "00c2c0000", "000c00000", "000000000",
-    ],
-    "troll_attack_vertical": [
-        "0000c0000", "000c2c000", "000c2c000", "00c222c00", "00c222c00",
-        "0c22222c0", "0c22222c0", "c2222222c", "000000000",
-    ],
-    "troll_together": [
-        "00c000c00", "0c20002c0", "c2200022c", "c2200022c", "0c20002c0",
-        "00c000c00", "000c2c000", "0000c0000", "000000000",
-    ],
+    "boost_steal": _boxed_item([
+        "0000000", "0a00000", "aa77777", "0000000",
+        "77777aa", "00000a0", "0000000",
+    ], "8"),
+    "boost_threat": _boxed_item([
+        "000a000", "00a8a00", "0a888a0", "a88888a",
+        "a88a88a", "a88888a", "aaaaaaa",
+    ], "a"),
+    "boost_shield": _boxed_item([
+        "00aaa00", "0a777a0", "a77777a", "a77777a",
+        "0a777a0", "00a7a00", "000a000",
+    ], "9"),
+    "boost_ghost": _boxed_item([
+        "0aaaaa0", "a77777a", "a70707a", "a77777a",
+        "a77777a", "a70707a", "0a0a0a0",
+    ], "7"),
+    "boost_teleport": _boxed_item([
+        "00aaa00", "0a777a0", "a7007a0", "a7a77a0",
+        "a700aa7", "0a777a7", "00aaa00",
+    ], "d"),
+    "boost_checkpoint": _boxed_item([
+        "a000000", "aa77700", "a777700", "aa77700",
+        "a000000", "a000000", "aaaaaaa",
+    ], "b"),
+    "troll_honey": _boxed_item([
+        "00aaa00", "0a777a0", "a7aaa7a", "a7a7a7a",
+        "0a777a0", "00a0a00", "000a000",
+    ], "a"),
+    "troll_earthquake": _boxed_item([
+        "0000000", "000d000", "00d2d00", "0d222d0",
+        "d22d22d", "222d222", "00d0d00",
+    ], "d"),
+    "troll_lightning": _boxed_item([
+        "000a900", "00a9900", "0a99900", "aaa9000",
+        "0099900", "0099000", "0090000",
+    ], "c"),
+    "troll_invert": _boxed_item([
+        "0a000a0", "aa000aa", "0aaaaa0", "a77777a",
+        "0aaaaa0", "aa000aa", "0a000a0",
+    ], "e"),
+    "troll_attack_horizontal": _boxed_item([
+        "00a0000", "0a98000", "a999aaa", "7777777",
+        "a999aaa", "0a98000", "00a0000",
+    ], "8"),
+    "troll_attack_vertical": _boxed_item([
+        "000c000", "000c000", "000c000", "000c000",
+        "0c0c0c0", "00ccc00", "000c000",
+    ], "c"),
+    "troll_together": _boxed_item([
+        "0a000a0", "a7777a0", "a7070a0", "0a777a0",
+        "00a7a00", "00a7a00", "000a000",
+    ], "d"),
 }
 ITEM_UV = {name: (index * 9, 32) for index, name in enumerate(ITEM_FRAMES)}
-ITEM_SIZE = 9
 
 BRICK_UV = (0, 48)      # 16x16
 PLATFORM_UV = (16, 48)  # 8x6

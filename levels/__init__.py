@@ -9,9 +9,10 @@ LEVELS = [patio.LEVEL, bloque.LEVEL, torre.LEVEL, nido.LEVEL, neon_club.LEVEL]
 LADDER_WIDTH = 9   # ancho por defecto de la zona de subida de una escalera
 
 
-def get_level(round_number):
-    """Devuelve una copia lista para usar del nivel de esa ronda."""
-    level = copy.deepcopy(LEVELS[(round_number - 1) % len(LEVELS)])
+def get_level(round_number, level_index=None):
+    """Devuelve una copia del nivel elegido con ajustes para la ronda actual."""
+    selected_index = round_number if level_index is None else level_index
+    level = copy.deepcopy(LEVELS[(selected_index - 1) % len(LEVELS)])
     # Pisos ordenados de abajo (0) a arriba: sirven para dar +50 al subir.
     heights = sorted({p["y"] for p in level["platforms"]}, reverse=True)
     level["floor_index"] = {y: i for i, y in enumerate(heights)}

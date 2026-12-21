@@ -14,10 +14,12 @@ END_INPUT_DELAY = 45   # 1.5 s antes de aceptar ENTER al acabar la ronda (P3 usa
 
 
 class GameScene:
-    def __init__(self, game, match):
+    def __init__(self, game, match, level_index=None):
         self.game = game
         self.match = match
         self.round = match.round
+        self.level_index = self.round if level_index is None else level_index
+        self.match.level_index = self.level_index
         self.round_frames = (config.ROUND_SECONDS - config.ROUND_TIME_STEP * (self.round - 1)) * config.FPS
         self.timer = self.round_frames
         self.base_speed = 1.0 + 0.18 * (self.round - 1)
@@ -39,7 +41,7 @@ class GameScene:
         # Los niveles se disenan en 320x240 y se centran en el lienzo panoramico.
         self.offset_x = (config.WIDTH - 320) // 2
         self.offset_y = (config.HEIGHT - 240) // 2
-        self.level = levels.get_level(self.round)
+        self.level = levels.get_level(self.round, self.level_index)
         self.is_neon_club = self.level.get("theme") == "neon_club"
         for platform in self.level["platforms"]:
             platform["x"] += self.offset_x
@@ -437,7 +439,16 @@ class GameScene:
                 self.game.change_scene(GameOverScene(self.game, self.match))
             else:
                 self.match.round += 1
-                self.game.change_scene(GameScene(self.game, self.match))
+                from scenes.level_select import LevelSelectScene
+                next_level = self.level_index % len(levels.LEVELS) + 1
+                audio.play_music("menu")
+                self.game.change_scene(
+                    LevelSelectScene(
+                        self.game,
+                        match=self.match,
+                        initial_level=next_level,
+                    )
+                )
 
     def to_menu(self):
         from scenes.menu import MenuScene

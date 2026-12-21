@@ -1,14 +1,17 @@
 import pyxel
+import config
 import ui
 from assets import audio
 from core import hiscore
 from core.match import Match
+import levels
 
 
 class GameOverScene:
     def __init__(self, game, match):
         self.game = game
         self.match = match
+        self.selection = 0
         self.players = match.players
         self.victory = not match.game_over
         # Gana quien tenga mas puntos; si empatan, quien haya escapado mas veces.
@@ -25,15 +28,56 @@ class GameOverScene:
         return (player.score, self.match.escapes[player.index - 1])
 
     def update(self):
-        if pyxel.btnp(pyxel.KEY_R) or pyxel.btnp(pyxel.KEY_RETURN):
-            from scenes.game import GameScene
-            audio.play("select")
-            audio.stop_music()
-            # Partida nueva con el mismo numero de jugadores: todo el estado se reinicia.
-            self.game.change_scene(GameScene(self.game, Match(self.match.player_count)))
+        if pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.KEY_S):
+            self.selection = (self.selection + 1) % 3
+            audio.play("move")
+        elif pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_W):
+            self.selection = (self.selection - 1) % 3
+            audio.play("move")
+        elif pyxel.btnp(pyxel.KEY_R):
+            self.retry_level()
+        elif pyxel.btnp(pyxel.KEY_L):
+            self.select_level()
         elif pyxel.btnp(pyxel.KEY_M) or pyxel.btnp(pyxel.KEY_ESCAPE):
-            from scenes.menu import MenuScene
-            self.game.change_scene(MenuScene(self.game))
+            self.to_menu()
+        elif pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE):
+            if self.selection == 0:
+                self.retry_level()
+            elif self.selection == 1:
+                self.select_level()
+            else:
+                self.to_menu()
+
+    def retry_level(self):
+        from scenes.game import GameScene
+        audio.play("select")
+        audio.stop_music()
+        match = Match(self.match.player_count)
+        match.round = self.match.round
+        level_index = getattr(self.match, "level_index", self.match.round)
+        self.game.change_scene(
+            GameScene(self.game, match, level_index=level_index)
+        )
+
+    def select_level(self):
+        from scenes.level_select import LevelSelectScene
+        audio.play("select")
+        audio.play_music("menu")
+        self.game.change_scene(
+            LevelSelectScene(
+                self.game,
+                player_count=self.match.player_count,
+                initial_level=(
+                    getattr(self.match, "level_index", self.match.round)
+                    % len(levels.LEVELS) + 1
+                ),
+            )
+        )
+
+    def to_menu(self):
+        from scenes.menu import MenuScene
+        audio.play("select")
+        self.game.change_scene(MenuScene(self.game))
 
     def draw(self):
         offset_y = (config.HEIGHT - 240) // 2
@@ -63,7 +107,12 @@ class GameOverScene:
         ui.text_c(114 + offset_y, "HI-SCORE " + str(self.hiscore).zfill(5), 10)
         if self.new_record and ui.blink(20, 12):
             ui.text_c(125 + offset_y, "NUEVO RECORD!", 8)
-        ui.text_c(146 + offset_y, "ENTER / R  JUGAR DE NUEVO", 10)
-        ui.text_c(157 + offset_y, "M  MENU", 12)
-        if ui.blink(30, 20):
-            ui.text_c(169 + offset_y, "INSERT COIN", 8)
+        actions = (
+            ("R  REINTENTAR NIVEL", 10),
+            ("L  ELEGIR OTRO NIVEL", 7),
+            ("M  MENU PRINCIPAL", 12),
+        )
+        for i, (label, color) in enumerate(actions):
+            marker = "> " if self.selection == i else "  "
+            ui.text_c(146 + offset_y + i * 11, marker + label, color)
+        ui.text_c(182 + offset_y, "W/S ELEGIR   ENTER CONFIRMAR", 7)
